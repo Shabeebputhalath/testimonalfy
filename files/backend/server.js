@@ -34,6 +34,14 @@ app.use('/api', (req, res, next) => {
   }
   return appCors(req, res, next);
 });
+app.use('/api', async (_req, _res, next) => {
+  try {
+    await connectDatabase();
+    next();
+  } catch (error) {
+    next(error);
+  }
+});
 app.use('/api', apiRoutes);
 app.use('/api', notFoundHandler);
 
@@ -60,6 +68,8 @@ async function startServer() {
   }
 }
 
-startServer();
+if (!process.env.VERCEL) {
+  startServer();
+}
 
 export default app;

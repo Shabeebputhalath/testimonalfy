@@ -12,7 +12,8 @@ const allowedOrigins = env.clientUrl
  */
 export const appCors = cors((req, callback) => {
   const requestOrigin = req.header('Origin');
-  const host = req.header('Host');
+  const rawHost = req.header('x-forwarded-host') || req.header('Host') || '';
+  const host = rawHost.split(',')[0].trim();
   const isSameOrigin =
     Boolean(requestOrigin && host) &&
     (requestOrigin === `https://${host}` || requestOrigin === `http://${host}`);

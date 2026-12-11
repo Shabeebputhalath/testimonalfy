@@ -14,13 +14,22 @@ if (fs.existsSync(rootEnvPath)) {
   dotenv.config({ path: rootEnvPath });
 }
 
+const vercelUrl =
+  process.env.VERCEL_PROJECT_PRODUCTION_URL || process.env.VERCEL_URL;
+const defaultWidgetBaseUrl = vercelUrl
+  ? `https://${vercelUrl}`
+  : 'http://localhost:5000';
+
 const env = {
   nodeEnv: process.env.NODE_ENV || 'development',
   port: Number(process.env.PORT) || 5000,
   mongoUri: process.env.MONGODB_URI || '',
   jwtSecret: process.env.JWT_SECRET || '',
   clientUrl: process.env.CLIENT_URL || 'http://localhost:5173',
-  widgetBaseUrl: process.env.WIDGET_BASE_URL || 'http://localhost:5000',
+  widgetBaseUrl: (process.env.WIDGET_BASE_URL || defaultWidgetBaseUrl).replace(
+    /\/$/,
+    ''
+  ),
 };
 
 export default env;
