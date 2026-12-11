@@ -1,0 +1,16 @@
+{
+  "name": "testimonalfy",
+  "private": true,
+  "version": "0.1.0",
+  "description": "Single-host full-stack entry point for Testimonialfy",
+  "scripts": {
+    "install:all": "npm --prefix files/backend install && npm --prefix files/frontend install --include=dev",
+    "build": "npm --prefix files/backend install && npm --prefix files/frontend install --include=dev && npm --prefix files/frontend run build",
+    "start": "node files/backend/server.js",
+    "dev:backend": "npm --prefix files/backend run dev",
+    "dev:frontend": "npm --prefix files/frontend run dev"
+  },
+  "engines": {
+    "node": ">=20.0.0"
+  }
+}

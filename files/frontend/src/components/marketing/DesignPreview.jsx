@@ -1,339 +1,249 @@
-import { ArrowRight, Eye, X } from 'lucide-react';
-import { useState } from 'react';
+import { ArrowRight, ChevronDown, ChevronUp, Lock } from 'lucide-react';
+import { useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
-import {
-  DESIGN_LIBRARY_ITEMS,
-  SAMPLE_TESTIMONIALS,
-} from '../../data/marketingData';
-import { Badge, Button } from '../ui';
-import { StarRow, TestimonialCardPreview } from './TestimonialCardPreview';
-
-function DesignThumbnail({ layoutType, accentHex }) {
-  if (layoutType === 'minimal') {
-    return (
-      <div className="h-36 rounded-xl bg-surface-50 border border-surface-200 p-4 flex flex-col justify-between">
-        <div className="flex items-center justify-between">
-          <StarRow rating={5} size="xs" />
-          <span
-            className="h-1.5 w-8 rounded-full"
-            style={{ backgroundColor: accentHex }}
-          />
-        </div>
-        <div className="space-y-1.5">
-          <div className="h-2 w-full rounded bg-ink-900/10" />
-          <div className="h-2 w-4/5 rounded bg-ink-900/10" />
-        </div>
-        <div className="flex items-center gap-2">
-          <span className="h-5 w-5 rounded-full bg-brand-100" />
-          <div className="space-y-1">
-            <div className="h-1.5 w-16 rounded bg-ink-900/20" />
-            <div className="h-1.5 w-10 rounded bg-ink-900/10" />
-          </div>
-        </div>
-      </div>
-    );
-  }
-
-  if (layoutType === 'grid') {
-    return (
-      <div className="h-36 rounded-xl bg-surface-50 border border-surface-200 p-3 grid grid-cols-3 gap-2">
-        {[0, 1, 2].map((col) => (
-          <div
-            key={col}
-            className="rounded-lg bg-surface-0 border border-surface-200 p-2 flex flex-col justify-between"
-          >
-            <div
-              className="h-1.5 w-6 rounded-full"
-              style={{ backgroundColor: accentHex }}
-            />
-            <div className="space-y-1">
-              <div className="h-1.5 w-full rounded bg-surface-200" />
-              <div className="h-1.5 w-3/4 rounded bg-surface-200" />
-            </div>
-            <div className="flex items-center gap-1">
-              <span className="h-3.5 w-3.5 rounded-full bg-blue-100" />
-              <span className="h-1.5 w-8 rounded bg-surface-200" />
-            </div>
-          </div>
-        ))}
-      </div>
-    );
-  }
-
-  if (layoutType === 'carousel') {
-    return (
-      <div className="h-36 rounded-xl bg-gradient-to-br from-surface-50 to-brand-50/70 border border-surface-200 p-3.5 flex flex-col items-center justify-between">
-        <div className="w-full flex-1 rounded-lg bg-surface-0 border border-surface-200 p-3 flex flex-col items-center justify-center gap-2 shadow-xs">
-          <StarRow rating={5} size="xs" />
-          <div className="h-2 w-3/4 rounded bg-ink-900/15" />
-          <div className="h-1.5 w-1/2 rounded bg-ink-900/10" />
-        </div>
-        <div className="flex items-center gap-1 pt-2">
-          <span
-            className="h-1.5 w-4 rounded-full"
-            style={{ backgroundColor: accentHex }}
-          />
-          <span className="h-1.5 w-1.5 rounded-full bg-surface-200" />
-          <span className="h-1.5 w-1.5 rounded-full bg-surface-200" />
-        </div>
-      </div>
-    );
-  }
-
-  if (layoutType === 'wall') {
-    return (
-      <div className="h-36 rounded-xl bg-surface-50 border border-surface-200 p-3 grid grid-cols-2 gap-2">
-        <div className="space-y-2">
-          <div className="h-14 rounded-lg bg-surface-0 border border-surface-200 p-2 space-y-1">
-            <div className="h-1.5 w-8 rounded bg-amber-300" />
-            <div className="h-1.5 w-full rounded bg-surface-200" />
-            <div className="h-1.5 w-2/3 rounded bg-surface-200" />
-          </div>
-          <div className="h-12 rounded-lg bg-surface-0 border border-surface-200 p-2 space-y-1">
-            <div className="h-1.5 w-10 rounded bg-surface-200" />
-            <div className="h-1.5 w-4/5 rounded bg-surface-100" />
-          </div>
-        </div>
-        <div className="space-y-2">
-          <div className="h-11 rounded-lg bg-surface-0 border border-surface-200 p-2 space-y-1">
-            <div className="h-1.5 w-6 rounded bg-amber-300" />
-            <div className="h-1.5 w-full rounded bg-surface-200" />
-          </div>
-          <div className="h-15 rounded-lg bg-surface-0 border border-surface-200 p-2 space-y-1">
-            <div className="h-1.5 w-12 rounded bg-surface-200" />
-            <div className="h-1.5 w-full rounded bg-surface-100" />
-            <div className="h-1.5 w-3/4 rounded bg-surface-100" />
-          </div>
-        </div>
-      </div>
-    );
-  }
-
-  if (layoutType === 'strip') {
-    return (
-      <div className="h-36 rounded-xl bg-surface-50 border border-surface-200 p-4 flex flex-col justify-center gap-2.5">
-        <div className="rounded-lg bg-surface-0 border border-surface-200 px-3 py-2 flex items-center justify-between">
-          <div className="flex items-center gap-2">
-            <StarRow rating={5} size="xs" />
-            <span className="h-1.5 w-14 rounded bg-ink-900/15" />
-          </div>
-          <span
-            className="h-3 w-10 rounded-full opacity-25"
-            style={{ backgroundColor: accentHex }}
-          />
-        </div>
-        <div className="rounded-lg bg-surface-0 border border-surface-200 px-3 py-2 flex items-center gap-2.5">
-          <span className="h-5 w-5 rounded-full bg-emerald-100 shrink-0" />
-          <div className="flex-1 space-y-1">
-            <div className="h-1.5 w-full rounded bg-surface-200" />
-            <div className="h-1.5 w-2/3 rounded bg-surface-100" />
-          </div>
-        </div>
-      </div>
-    );
-  }
-
-  return (
-    <div className="h-36 rounded-xl bg-ink-900 border border-ink-700 p-4 flex flex-col justify-between">
-      <div className="flex items-center justify-between">
-        <StarRow rating={5} size="xs" />
-        <span
-          className="h-2 w-2 rounded-full"
-          style={{ backgroundColor: accentHex }}
-        />
-      </div>
-      <div className="space-y-1.5">
-        <div className="h-2 w-full rounded bg-white/20" />
-        <div className="h-2 w-3/4 rounded bg-white/15" />
-      </div>
-      <div className="flex items-center gap-2">
-        <span className="h-5 w-5 rounded-full bg-brand-500/30" />
-        <div className="space-y-1">
-          <div className="h-1.5 w-14 rounded bg-white/25" />
-          <div className="h-1.5 w-10 rounded bg-white/15" />
-        </div>
-      </div>
-    </div>
-  );
-}
+import designLibraryBg from '../../assets/design-library-bg.jpg';
+import { DESIGN_LIBRARY_ITEMS } from '../../data/marketingData';
+import { Badge } from '../ui';
 
 export function DesignPreview() {
-  const [previewDesign, setPreviewDesign] = useState(null);
+  const [activeFloat, setActiveFloat] = useState(0);
+  const runwayRef = useRef(null);
+
+  const totalCards = DESIGN_LIBRARY_ITEMS.length;
+  const activeIndex = Math.min(
+    totalCards - 1,
+    Math.max(0, Math.round(activeFloat))
+  );
+
+  useEffect(() => {
+    let rafId = null;
+
+    function updateScrollProgress() {
+      rafId = null;
+      if (!runwayRef.current || window.innerWidth < 1024) return;
+
+      const rect = runwayRef.current.getBoundingClientRect();
+      const scrollable = rect.height - window.innerHeight;
+      if (scrollable <= 0) return;
+
+      const raw = Math.min(1, Math.max(0, -rect.top / scrollable));
+      setActiveFloat(raw * (totalCards - 1));
+    }
+
+    function handleScroll() {
+      if (rafId !== null) return;
+      rafId = window.requestAnimationFrame(updateScrollProgress);
+    }
+
+    updateScrollProgress();
+    window.addEventListener('scroll', handleScroll, { passive: true });
+    window.addEventListener('resize', handleScroll, { passive: true });
+    return () => {
+      window.removeEventListener('scroll', handleScroll);
+      window.removeEventListener('resize', handleScroll);
+      if (rafId !== null) window.cancelAnimationFrame(rafId);
+    };
+  }, [totalCards]);
+
+  function scrollToCard(targetIdx) {
+    const clamped = Math.min(totalCards - 1, Math.max(0, targetIdx));
+    if (window.innerWidth < 1024 || !runwayRef.current) {
+      setActiveFloat(clamped);
+      return;
+    }
+
+    const rect = runwayRef.current.getBoundingClientRect();
+    const sectionTop = window.scrollY + rect.top;
+    const scrollable = rect.height - window.innerHeight;
+    if (scrollable <= 0) {
+      setActiveFloat(clamped);
+      return;
+    }
+
+    const targetScroll =
+      sectionTop + (clamped / (totalCards - 1)) * scrollable;
+    window.scrollTo({ top: targetScroll, behavior: 'smooth' });
+  }
 
   return (
-    <section
-      id="design-library"
-      className="py-16 sm:py-24 bg-surface-0 border-b border-surface-200/70"
-    >
-      <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 space-y-12">
-        <div className="flex flex-col md:flex-row md:items-end justify-between gap-6">
-          <div className="max-w-2xl space-y-3">
-            <Badge variant="brand">Design Library</Badge>
-            <h2 className="text-2xl sm:text-4xl font-bold tracking-tight text-ink-900">
-              Professionally designed templates, ready out of the box
-            </h2>
-            <p className="text-sm sm:text-base text-ink-500 leading-relaxed">
-              Start with a free or Pro layout, customize colors and typography,
-              and preview how it renders before embedding.
-            </p>
+    <section id="design-library" className="w-full bg-[#fff5f5]">
+      {/* Tall Full-Bleed Scroll Runway on Desktop (Zero Side/Top/Bottom Margins) */}
+      <div ref={runwayRef} className="w-full lg:h-[260vh] relative">
+        {/* Full-Page Sticky Scenic Frame */}
+        <div className="lg:sticky lg:top-0 lg:h-[100svh] min-h-[680px] w-full overflow-hidden bg-[#fff5f5] flex flex-col justify-between">
+          {/* Generated Red & White Canyon Moon Backdrop */}
+          <img
+            src={designLibraryBg}
+            alt=""
+            aria-hidden="true"
+            className="pointer-events-none absolute inset-0 h-full w-full object-cover object-center"
+          />
+
+          {/* Soft Top White Mist for Seamless Section Transition */}
+          <div
+            aria-hidden="true"
+            className="pointer-events-none absolute inset-x-0 top-0 h-24 z-10"
+            style={{
+              background:
+                'linear-gradient(180deg, #ffffff 0%, rgba(255, 255, 255, 0.65) 45%, rgba(255, 255, 255, 0) 100%)',
+            }}
+          />
+
+          {/* Lush Bottom White Atmospheric Fade & Horizon Shadow */}
+          <div
+            aria-hidden="true"
+            className="pointer-events-none absolute inset-x-0 bottom-0 h-44 sm:h-56 z-20"
+            style={{
+              background:
+                'radial-gradient(65% 95% at 50% 100%, rgba(255, 255, 255, 0.96) 0%, rgba(255, 255, 255, 0) 72%), linear-gradient(180deg, rgba(255, 255, 255, 0) 0%, rgba(255, 248, 248, 0.42) 36%, rgba(255, 255, 255, 0.88) 72%, #ffffff 100%)',
+            }}
+          />
+
+          {/* Top Header Inside Scenic Frame ("• DESIGN LIBRARY / Title" + "01/06") */}
+          <div className="relative z-40 w-full max-w-[1320px] mx-auto px-5 sm:px-8 lg:px-12 pt-20 sm:pt-24 flex items-start justify-between gap-4">
+            <div className="space-y-1.5">
+              <div className="inline-flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-[0.14em] text-[#dc2626]">
+                <span className="h-1.5 w-1.5 rounded-full bg-[#ef4444]" />
+                <span>Design Library</span>
+              </div>
+              <h2 className="font-[family-name:var(--font-display)] text-2xl sm:text-3xl font-semibold tracking-[-0.025em] text-[#111827]">
+                Templates Behind Testimonalfy
+              </h2>
+            </div>
+
+            <div className="font-[family-name:var(--font-display)] text-xl sm:text-2xl font-semibold tabular-nums text-[#111827] shrink-0">
+              <span>{String(activeIndex + 1).padStart(2, '0')}</span>
+              <span className="text-[#dc2626]/65 text-base sm:text-lg">
+                /{String(totalCards).padStart(2, '0')}
+              </span>
+            </div>
           </div>
 
-          <Link to="/register" className="shrink-0">
-            <Button variant="secondary" size="lg" className="rounded-full">
-              Explore all designs
-              <ArrowRight className="h-4 w-4" />
-            </Button>
-          </Link>
-        </div>
+          {/* Center Scroll-Driven Stacked Card Deck (Names Only + Airy Minimal Cards) */}
+          <div className="relative z-30 flex-1 flex flex-col items-center justify-end px-4 sm:px-6 pb-8 sm:pb-12 pt-44 sm:pt-52">
+            <div className="relative w-full max-w-[580px] h-[250px] sm:h-[270px]">
+              {DESIGN_LIBRARY_ITEMS.map((design, idx) => {
+                const diff = idx - activeFloat;
+                const isPast = diff < 0;
+                const progressPast = isPast ? Math.min(1, -diff) : 0;
 
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-          {DESIGN_LIBRARY_ITEMS.map((design) => (
-            <div
-              key={design.id}
-              className="rounded-2xl border border-surface-200 bg-surface-0 p-5 shadow-xs hover:border-brand-100 hover:shadow-md transition-all duration-200 flex flex-col justify-between gap-5"
-            >
-              <div className="space-y-4">
-                <DesignThumbnail
-                  layoutType={design.layoutType}
-                  accentHex={design.accentHex}
-                />
+                const translateY = isPast ? progressPast * 130 : -diff * 46;
+                const scale = isPast
+                  ? 1 + progressPast * 0.04
+                  : Math.max(0.75, 1 - diff * 0.045);
+                const opacity = isPast
+                  ? Math.max(0, 1 - progressPast * 1.7)
+                  : diff > 4.7
+                    ? Math.max(0, 1 - (diff - 4.7) * 2.5)
+                    : 1;
+                const zIndex = isPast ? 38 : 30 - Math.round(diff);
+                const isFront = Math.abs(diff) < 0.35;
 
-                <div className="space-y-1.5">
-                  <div className="flex items-center justify-between gap-2">
-                    <h3 className="text-base font-semibold text-ink-900">
-                      {design.name}
-                    </h3>
-                    <Badge
-                      variant={design.tier === 'Pro' ? 'brand' : 'neutral'}
+                return (
+                  <div
+                    key={design.id}
+                    onClick={() => {
+                      if (!isFront && !isPast) scrollToCard(idx);
+                    }}
+                    style={{
+                      transform: `translate3d(0, ${translateY}px, 0) scale(${scale})`,
+                      opacity,
+                      zIndex,
+                      transformOrigin: 'top center',
+                      pointerEvents:
+                        isPast && progressPast > 0.25 ? 'none' : 'auto',
+                    }}
+                    className={`absolute inset-x-0 bottom-0 h-[250px] sm:h-[270px] rounded-[22px] bg-white border border-red-100/90 shadow-[0_20px_50px_-14px_rgba(127,29,29,0.28)] px-6 py-4 sm:px-8 sm:py-5 flex flex-col justify-between transition-[box-shadow] duration-300 ${
+                      !isFront && !isPast
+                        ? 'cursor-pointer hover:shadow-[0_24px_55px_-12px_rgba(127,29,29,0.34)]'
+                        : ''
+                    }`}
+                  >
+                    {/* Large Bold Design Name Header (Peeking Cleanly Above Stack) */}
+                    <div className="flex items-center justify-between gap-3">
+                      <h3 className="font-[family-name:var(--font-display)] text-2xl sm:text-[1.85rem] font-bold tracking-[-0.03em] text-[#111827] leading-tight truncate">
+                        {design.name}
+                      </h3>
+                      <Badge
+                        variant={design.tier === 'Pro' ? 'brand' : 'neutral'}
+                        className="shrink-0"
+                      >
+                        {design.tier}
+                      </Badge>
+                    </div>
+
+                    {/* Clean Airy Description & Login Callout Matching Reference */}
+                    <div
+                      className={`space-y-4 transition-opacity duration-200 ${
+                        isFront ? 'opacity-100' : 'opacity-0'
+                      }`}
                     >
-                      {design.tier}
-                    </Badge>
+                      <p className="text-xs sm:text-sm text-[#4b5563] leading-relaxed line-clamp-3">
+                        {design.description}
+                      </p>
+
+                      <div className="flex flex-wrap items-center justify-between gap-3 pt-1">
+                        <span className="inline-flex items-center gap-1.5 text-xs sm:text-[13px] font-semibold text-[#111827]">
+                          <Lock className="h-3.5 w-3.5 text-[#dc2626]" />
+                          Preview &amp; customize after login.
+                        </span>
+
+                        <Link
+                          to="/login"
+                          onClick={(e) => e.stopPropagation()}
+                          className="inline-flex items-center gap-1.5 rounded-full bg-[#dc2626] hover:bg-[#b91c1c] px-4 py-1.5 text-xs font-semibold text-white shadow-xs transition-all"
+                        >
+                          <span>Login to view</span>
+                          <ArrowRight className="h-3.5 w-3.5" />
+                        </Link>
+                      </div>
+                    </div>
                   </div>
-                  <p className="text-xs font-medium text-ink-400">
-                    {design.category}
-                  </p>
-                  <p className="text-sm text-ink-500 leading-relaxed pt-1">
-                    {design.description}
-                  </p>
-                </div>
-              </div>
-
-              <div className="pt-3 border-t border-surface-100 flex items-center justify-between gap-3">
-                <button
-                  type="button"
-                  onClick={() => setPreviewDesign(design)}
-                  className="inline-flex items-center gap-1.5 text-xs font-semibold text-brand-600 hover:text-brand-700 transition-colors cursor-pointer"
-                >
-                  <Eye className="h-3.5 w-3.5" />
-                  Preview design
-                </button>
-                <Link
-                  to="/register"
-                  className="text-xs font-medium text-ink-500 hover:text-ink-900 transition-colors"
-                >
-                  Use template &rarr;
-                </Link>
-              </div>
+                );
+              })}
             </div>
-          ))}
-        </div>
 
-        <div className="text-center pt-2">
-          <Link to="/register">
-            <Button size="lg" className="rounded-full px-7">
-              Explore all designs
-              <ArrowRight className="h-4 w-4" />
-            </Button>
-          </Link>
-        </div>
-      </div>
+            {/* Subtle Deck Step Controls & Dots */}
+            <div className="mt-6 flex items-center gap-3">
+              <button
+                type="button"
+                onClick={() => scrollToCard(activeIndex - 1)}
+                disabled={activeIndex === 0}
+                aria-label="Previous design template"
+                className="h-8 w-8 rounded-full bg-white text-[#111827] border border-red-100 flex items-center justify-center shadow-sm hover:bg-red-50 disabled:opacity-40 transition-all cursor-pointer"
+              >
+                <ChevronUp className="h-4 w-4" />
+              </button>
 
-      {/* Interactive Design Preview Modal */}
-      {previewDesign && (
-        <div
-          role="dialog"
-          aria-modal="true"
-          aria-labelledby="design-preview-modal-title"
-          className="fixed inset-0 z-50 bg-ink-900/50 backdrop-blur-xs flex items-center justify-center p-4"
-          onClick={() => setPreviewDesign(null)}
-        >
-          <div
-            className="w-full max-w-2xl rounded-2xl bg-surface-0 border border-surface-200 shadow-2xl overflow-hidden animate-fade-in-up"
-            onClick={(e) => e.stopPropagation()}
-          >
-            <div className="px-6 py-4 border-b border-surface-200 flex items-center justify-between gap-4">
-              <div>
-                <div className="flex items-center gap-2">
-                  <h3
-                    id="design-preview-modal-title"
-                    className="text-base font-semibold text-ink-900"
-                  >
-                    {previewDesign.name}
-                  </h3>
-                  <Badge
-                    variant={
-                      previewDesign.tier === 'Pro' ? 'brand' : 'neutral'
-                    }
-                  >
-                    {previewDesign.tier}
-                  </Badge>
-                </div>
-                <p className="text-xs text-ink-500 mt-0.5">
-                  Sample interactive preview using placeholder customer reviews
-                </p>
+              <div className="flex items-center gap-1.5 rounded-full bg-white/95 backdrop-blur-md border border-red-100 shadow-[0_8px_24px_-6px_rgba(220,38,38,0.18)] px-3.5 py-2">
+                {DESIGN_LIBRARY_ITEMS.map((item, idx) => (
+                  <button
+                    key={item.id}
+                    type="button"
+                    onClick={() => scrollToCard(idx)}
+                    aria-label={`Show ${item.name}`}
+                    className={`h-1.5 rounded-full transition-all duration-300 cursor-pointer ${
+                      activeIndex === idx
+                        ? 'w-5 bg-[#dc2626]'
+                        : 'w-1.5 bg-red-200 hover:bg-red-400'
+                    }`}
+                  />
+                ))}
               </div>
 
               <button
                 type="button"
-                onClick={() => setPreviewDesign(null)}
-                aria-label="Close design preview"
-                className="p-2 rounded-lg text-ink-500 hover:bg-surface-100 hover:text-ink-900 transition-colors cursor-pointer"
+                onClick={() => scrollToCard(activeIndex + 1)}
+                disabled={activeIndex === totalCards - 1}
+                aria-label="Next design template"
+                className="h-8 w-8 rounded-full bg-white text-[#111827] border border-red-100 flex items-center justify-center shadow-sm hover:bg-red-50 disabled:opacity-40 transition-all cursor-pointer"
               >
-                <X className="h-4 w-4" />
+                <ChevronDown className="h-4 w-4" />
               </button>
-            </div>
-
-            <div className="p-6 bg-surface-50 space-y-4">
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                {SAMPLE_TESTIMONIALS.slice(0, 2).map((item) => (
-                  <TestimonialCardPreview
-                    key={item.id}
-                    item={item}
-                    variant={
-                      previewDesign.layoutType === 'dark'
-                        ? 'dark'
-                        : previewDesign.layoutType === 'carousel'
-                          ? 'carousel'
-                          : 'minimal'
-                    }
-                  />
-                ))}
-              </div>
-            </div>
-
-            <div className="px-6 py-4 border-t border-surface-200 bg-surface-0 flex flex-wrap items-center justify-between gap-3">
-              <span className="text-xs text-ink-500">
-                Customize colors, borders, and content after creating your account.
-              </span>
-              <div className="flex items-center gap-2">
-                <Button
-                  variant="ghost"
-                  size="sm"
-                  onClick={() => setPreviewDesign(null)}
-                >
-                  Close
-                </Button>
-                <Link to="/register" onClick={() => setPreviewDesign(null)}>
-                  <Button size="sm" className="rounded-full px-4">
-                    Use this design
-                    <ArrowRight className="h-3.5 w-3.5" />
-                  </Button>
-                </Link>
-              </div>
             </div>
           </div>
         </div>
-      )}
+      </div>
     </section>
   );
 }

@@ -11,7 +11,7 @@ export const SAMPLE_TESTIMONIALS = [
     role: 'Head of Growth',
     company: 'Northstar Ops',
     initials: 'ML',
-    avatarBg: 'bg-indigo-100 text-indigo-700',
+    avatarBg: 'bg-red-100 text-red-700',
     rating: 5,
     quote:
       'We replaced a messy static section with an embedded grid in under ten minutes. Trial signups from our pricing page jumped noticeably in the first week.',
@@ -24,7 +24,7 @@ export const SAMPLE_TESTIMONIALS = [
     role: 'Founder',
     company: 'PixelForge Studio',
     initials: 'DO',
-    avatarBg: 'bg-sky-100 text-sky-700',
+    avatarBg: 'bg-rose-100 text-rose-700',
     rating: 5,
     quote:
       'Being able to match our exact brand accent and swap layouts without touching React code saved our team hours on client sites.',
@@ -37,7 +37,7 @@ export const SAMPLE_TESTIMONIALS = [
     role: 'Product Lead',
     company: 'Cloudline Analytics',
     initials: 'ER',
-    avatarBg: 'bg-emerald-100 text-emerald-700',
+    avatarBg: 'bg-red-600 text-white',
     rating: 5,
     quote:
       'Whenever a customer sends kind feedback, I add it once in the dashboard and our live homepage carousel updates automatically.',
@@ -50,7 +50,7 @@ export const SAMPLE_TESTIMONIALS = [
     role: 'Co-founder',
     company: 'KitePay',
     initials: 'AM',
-    avatarBg: 'bg-amber-100 text-amber-700',
+    avatarBg: 'bg-zinc-900 text-white',
     rating: 5,
     quote:
       'Clean typography, zero layout shift, and works flawlessly across Webflow and Next.js. It looks like we built it in-house.',
@@ -63,7 +63,7 @@ export const SAMPLE_TESTIMONIALS = [
     role: 'Independent Designer',
     company: 'Studio Bennett',
     initials: 'CB',
-    avatarBg: 'bg-rose-100 text-rose-700',
+    avatarBg: 'bg-red-50 text-red-700 border border-red-200',
     rating: 5,
     quote:
       'The minimal card layout fits seamlessly into editorial client websites without loud badges or clunky third-party iframes.',
@@ -76,7 +76,7 @@ export const SAMPLE_TESTIMONIALS = [
     role: 'VP of Marketing',
     company: 'Draftflow',
     initials: 'KT',
-    avatarBg: 'bg-violet-100 text-violet-700',
+    avatarBg: 'bg-rose-50 text-rose-700 border border-rose-200',
     rating: 5,
     quote:
       'Copy, paste, publish. Our marketing team updates customer quotes before every launch without waiting on engineering sprints.',
@@ -141,22 +141,41 @@ export const FEATURE_ITEMS = [
 export const HOW_IT_WORKS_STEPS = [
   {
     step: '01',
+    titleLine1: 'Choose Your',
+    titleLine2: 'Design',
     title: 'Choose Your Design',
-    description: 'Browse and select a testimonial layout.',
+    description:
+      'Pick from minimal cards, multi-column grids, carousels, or modern testimonial walls.',
     detail:
       'Pick from minimal cards, multi-column grids, interactive carousels, or modern testimonial walls tailored to your page.',
   },
   {
     step: '02',
+    titleLine1: 'Add Your',
+    titleLine2: 'Testimonials',
     title: 'Add Your Testimonials',
-    description: 'Add customer names, reviews and ratings.',
+    description:
+      'Enter customer names, roles, star ratings, and verified review quotes cleanly.',
     detail:
       'Enter verified customer quotes, titles, star ratings, and company details—organized cleanly per website project.',
   },
   {
     step: '03',
+    titleLine1: 'Customize',
+    titleLine2: 'Your Style',
+    title: 'Customize Your Style',
+    description:
+      'Tailor accent colors, surface tones, and typography to match your brand seamlessly.',
+    detail:
+      'Fine-tune borders, spacing, and red-and-white brand accents with instant live preview before publishing.',
+  },
+  {
+    step: '04',
+    titleLine1: 'Embed and',
+    titleLine2: 'Publish',
     title: 'Embed and Publish',
-    description: 'Copy your embed code and add it to your website.',
+    description:
+      'Copy one lightweight embed code and go live on any website in minutes.',
     detail:
       'Paste one lightweight script snippet where you want social proof to appear and go live in minutes.',
   },
@@ -171,7 +190,7 @@ export const DESIGN_LIBRARY_ITEMS = [
     description:
       'Clean, distraction-free testimonial cards with balanced whitespace, star ratings, and crisp author attribution.',
     layoutType: 'minimal',
-    accentHex: '#4f46e5',
+    accentHex: '#dc2626',
   },
   {
     id: 'saas-grid',
@@ -181,7 +200,7 @@ export const DESIGN_LIBRARY_ITEMS = [
     description:
       'Evenly aligned 3-column grid built for pricing pages, feature breakdowns, and high-trust landing sections.',
     layoutType: 'grid',
-    accentHex: '#2563eb',
+    accentHex: '#09090b',
   },
   {
     id: 'spotlight-carousel',
@@ -191,7 +210,7 @@ export const DESIGN_LIBRARY_ITEMS = [
     description:
       'Focused single-row slider with smooth navigation controls, ideal for compact hero or checkout trust sections.',
     layoutType: 'carousel',
-    accentHex: '#4f46e5',
+    accentHex: '#b91c1c',
   },
   {
     id: 'modern-wall',
@@ -221,13 +240,14 @@ export const DESIGN_LIBRARY_ITEMS = [
     description:
       'High-contrast dark surface cards with subtle indigo border highlights for developer tools and modern SaaS.',
     layoutType: 'dark',
-    accentHex: '#6366f1',
+    accentHex: '#ef4444',
   },
 ];
 
 export const PRICING_PLANS = [
   {
     id: 'free',
+    step: '01',
     name: 'Free',
     badge: 'Starter',
     price: '₹0',
@@ -239,13 +259,14 @@ export const PRICING_PLANS = [
     highlighted: false,
     features: [
       '4 free designs',
-      '1 widget',
-      'Up to 5 testimonials per widget',
+      '1 active widget',
+      '5 reviews / widget',
       'Basic customization',
     ],
   },
   {
     id: 'pro',
+    step: '02',
     name: 'Pro',
     badge: 'Most Popular',
     price: '₹499',
@@ -256,11 +277,29 @@ export const PRICING_PLANS = [
     ctaVariant: 'primary',
     highlighted: true,
     features: [
-      'All designs',
+      'All widget designs',
       'Up to 10 widgets',
-      'Up to 100 testimonials per widget',
-      'Advanced customization',
-      'Remove platform branding',
+      '100 reviews / widget',
+      'Remove branding',
+    ],
+  },
+  {
+    id: 'studio',
+    step: '03',
+    name: 'Studio',
+    badge: 'Agencies',
+    price: '₹1,499',
+    period: '/month',
+    description:
+      'Built for agencies and multi-brand teams managing client testimonial widgets at scale.',
+    ctaLabel: 'Start with Studio',
+    ctaVariant: 'secondary',
+    highlighted: false,
+    features: [
+      'Unlimited widgets',
+      'Unlimited reviews',
+      'Custom CSS & fonts',
+      'Priority support',
     ],
   },
 ];
@@ -268,15 +307,15 @@ export const PRICING_PLANS = [
 export const FAQ_ITEMS = [
   {
     id: 'what-is',
-    question: 'What is Testimonial UI Builder?',
+    question: 'What is Testimonalfy?',
     answer:
-      'Testimonial UI Builder is a SaaS platform that helps businesses, freelancers, and website owners select professionally designed testimonial layouts, organize customer reviews, customize visual styles, and publish ready-to-use widgets onto any website with a simple embed code.',
+      'Testimonalfy is a SaaS platform that helps businesses, freelancers, and website owners select professionally designed testimonial layouts, organize customer reviews, customize visual styles, and publish ready-to-use widgets onto any website with a simple embed code.',
   },
   {
     id: 'how-to-install',
     question: 'How do I install a testimonial widget?',
     answer:
-      'Once you choose a design and add your customer reviews, Testimonial UI Builder generates a single embed snippet. Copy that snippet and paste it into your website HTML or site builder (such as Webflow, WordPress, Shopify, Framer, or custom React/Next.js apps).',
+      'Once you choose a design and add your customer reviews, Testimonalfy generates a single embed snippet. Copy that snippet and paste it into your website HTML or site builder (such as Webflow, WordPress, Shopify, Framer, or custom React/Next.js apps).',
   },
   {
     id: 'coding-knowledge',
@@ -294,13 +333,13 @@ export const FAQ_ITEMS = [
     id: 'pro-plan',
     question: 'What is included in the Pro plan?',
     answer:
-      'The Pro plan (illustrative pricing at ₹499/month) unlocks the full design library, up to 10 active widgets, up to 100 testimonials per widget, advanced customization options, and the ability to remove Testimonial UI Builder branding.',
+      'The Pro plan (illustrative pricing at ₹499/month) unlocks the full design library, up to 10 active widgets, up to 100 testimonials per widget, advanced customization options, and the ability to remove Testimonalfy branding.',
   },
 ];
 
 export const LEGAL_MODALS = {
   contact: {
-    title: 'Contact Testimonial UI Builder',
+    title: 'Contact Testimonalfy',
     body: 'Have questions about plans, custom widget designs, or onboarding? Reach our product team at hello@testimonialui.example and we will respond within one business day.',
   },
   privacy: {
@@ -309,6 +348,6 @@ export const LEGAL_MODALS = {
   },
   terms: {
     title: 'Terms of Service',
-    body: 'By creating an account with Testimonial UI Builder, you confirm you have permission to publish the customer testimonials added to your widgets. Plan pricing shown on the marketing site (Free and illustrative Pro at ₹499/month) is subject to confirmation prior to billing launch.',
+    body: 'By creating an account with Testimonalfy, you confirm you have permission to publish the customer testimonials added to your widgets. Plan pricing shown on the marketing site (Free and illustrative Pro at ₹499/month) is subject to confirmation prior to billing launch.',
   },
 };

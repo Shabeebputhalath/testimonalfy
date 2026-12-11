@@ -1,31 +1,10 @@
-import { Check, Code2, Copy } from 'lucide-react';
-import { useState } from 'react';
+import { ArrowRight, CheckCircle2, MoreHorizontal, PlayCircle, Quote } from 'lucide-react';
 import { Link } from 'react-router-dom';
+import heroBackdrop from '../../assets/hero-premium-red.jpg';
 import { SAMPLE_TESTIMONIALS } from '../../data/marketingData';
 import { StarRow } from './TestimonialCardPreview';
 
-const LEFT_BAR_HEIGHTS = [24, 34, 46, 38, 62, 54, 78, 92, 68, 84, 74, 96];
-const RIGHT_BAR_HEIGHTS = [30, 42, 36, 58, 70, 52, 66, 86, 76, 94, 82, 88];
-const CENTER_MODES = ['Minimal', 'Grid', 'Carousel', 'Embed'];
-
-function BarMetricStrip({ heights }) {
-  return (
-    <div className="flex items-end gap-1.5 h-16 pt-2" aria-hidden="true">
-      {heights.map((height, idx) => (
-        <span
-          key={idx}
-          className="flex-1 rounded-t-sm bg-gradient-to-t from-[#2563eb] via-[#60a5fa] to-[#dbeafe]"
-          style={{ height: `${height}%` }}
-        />
-      ))}
-    </div>
-  );
-}
-
 export function Hero() {
-  const [centerMode, setCenterMode] = useState('Minimal');
-  const [copiedEmbed, setCopiedEmbed] = useState(false);
-
   function handleExploreClick() {
     const target = document.getElementById('design-library');
     if (target) {
@@ -33,188 +12,273 @@ export function Hero() {
     }
   }
 
-  function handleCopyEmbed() {
-    const snippet =
-      '<script src="https://cdn.testimonialui.app/embed.js" data-widget="acme_saas" async></script>';
-    if (navigator?.clipboard?.writeText) {
-      navigator.clipboard.writeText(snippet).catch(() => {});
-    }
-    setCopiedEmbed(true);
-    window.setTimeout(() => setCopiedEmbed(false), 1800);
-  }
-
-  const leftSample = SAMPLE_TESTIMONIALS[0];
-  const rightSample = SAMPLE_TESTIMONIALS[1];
-  const centerSamples = SAMPLE_TESTIMONIALS.slice(2, 5);
+  const editorialSample = SAMPLE_TESTIMONIALS[4]; // Claire Bennett
+  const minimalSample = SAMPLE_TESTIMONIALS[0]; // Maya Lin
+  const centerLeftSample = SAMPLE_TESTIMONIALS[2]; // Elena Rostova
+  const centerRightSample = SAMPLE_TESTIMONIALS[3]; // Arjun Mehta
+  const stackSample = SAMPLE_TESTIMONIALS[1]; // David Okafor
+  const trustSample = SAMPLE_TESTIMONIALS[5]; // Kenji Takahashi
 
   return (
-    <section className="relative overflow-hidden bg-white border-b border-slate-200/70">
-      {/* Main Luminous Sky-Blue Backdrop */}
-      <div
-        aria-hidden="true"
-        className="pointer-events-none absolute inset-0"
-        style={{
-          background:
-            'radial-gradient(90% 70% at 50% 95%, rgba(147, 197, 253, 0.55) 0%, rgba(191, 219, 254, 0.42) 45%, rgba(255, 255, 255, 0) 80%), linear-gradient(180deg, #ffffff 0%, #f7faff 36%, #e7f0ff 76%, #d4e4ff 100%)',
-        }}
-      />
+    <div className="bg-white p-2.5 sm:p-4 lg:p-5">
+      {/* 4-Sides Rounded Hero Frame Cloning Reference Proportions & Exact Card Fan */}
+      <section className="relative min-h-[calc(100svh-1.25rem)] sm:min-h-[calc(100svh-2rem)] lg:min-h-[calc(100svh-2.5rem)] flex flex-col justify-between overflow-hidden rounded-[22px] sm:rounded-[30px] bg-[#fff5f6] border border-red-100/90 shadow-[0_24px_70px_-24px_rgba(220,38,38,0.18)] pt-22 sm:pt-24 lg:pt-26">
+        {/* User's Premium Red Sunset & Meadow Backdrop (Full Color Fidelity + Gentle Motion) */}
+        <img
+          src={heroBackdrop}
+          alt=""
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-0 h-full w-full object-cover object-center scale-[1.03] animate-float-slow"
+        />
 
-      {/* Diagonal Sunlight Rays from Top-Left matching the reference */}
-      <div
-        aria-hidden="true"
-        className="pointer-events-none absolute -top-24 -left-24 h-[130%] w-[75%] rotate-[24deg] opacity-55"
-        style={{
-          background:
-            'linear-gradient(90deg, rgba(255,255,255,0) 0%, rgba(255,255,255,0.85) 18%, rgba(255,255,255,0) 34%, rgba(255,255,255,0.75) 52%, rgba(255,255,255,0) 70%, rgba(255,255,255,0.65) 86%, rgba(255,255,255,0) 100%)',
-        }}
-      />
+        {/* Delicate Top-Edge Veil for Razor-Sharp Heading & Navbar Readability */}
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-0"
+          style={{
+            background:
+              'linear-gradient(180deg, rgba(255, 245, 246, 0.24) 0%, rgba(255, 255, 255, 0) 38%, rgba(255, 255, 255, 0) 100%)',
+          }}
+        />
 
-      {/* Subtle Crisp Vertical Hairline Grid Accent */}
-      <div
-        aria-hidden="true"
-        className="pointer-events-none absolute inset-x-0 top-0 bottom-0 max-w-5xl mx-auto border-x border-[#2563eb]/[0.05]"
-      />
+        {/* Split Hero Header Matched to Reference Positioning, Spacing & Typography */}
+        <div className="relative z-10 w-full max-w-[1380px] mx-auto px-5 sm:px-8 lg:px-12 pt-5 sm:pt-8 lg:pt-10 pb-8 sm:pb-10 lg:pb-12">
+          <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-6 lg:gap-8 animate-fade-in-up">
+            <div className="lg:max-w-[64%]">
+              <h1 className="font-[family-name:var(--font-display)] text-[2.65rem] sm:text-[3.5rem] lg:text-[3.75rem] xl:text-[4.35rem] 2xl:text-[4.75rem] font-extrabold tracking-[-0.04em] text-[#111827] leading-[1.04]">
+                <span className="block lg:whitespace-nowrap">
+                  Turn Feedback Into
+                </span>
+                <span className="block lg:whitespace-nowrap mt-1">
+                  <span className="bg-gradient-to-r from-[#dc2626] via-[#ef4444] to-[#b91c1c] bg-clip-text text-transparent">
+                    Beautiful
+                  </span>{' '}
+                  <span className="relative inline-block">
+                    <span className="relative z-10">Testimonials.</span>
+                    {/* Soft Blush Highlight Behind Statement */}
+                    <span
+                      aria-hidden="true"
+                      className="pointer-events-none absolute -inset-x-1.5 bottom-0.5 sm:bottom-1 h-3 sm:h-4 rounded-md bg-red-200/55 -z-0"
+                    />
+                    {/* Sweeping Crimson Brush Underline SVG */}
+                    <svg
+                      viewBox="0 0 420 18"
+                      fill="none"
+                      preserveAspectRatio="none"
+                      className="pointer-events-none absolute left-0 -bottom-2 sm:-bottom-2.5 w-full h-3 sm:h-4 overflow-visible"
+                      aria-hidden="true"
+                    >
+                      <path
+                        d="M3 12 C 110 3, 280 2, 417 10"
+                        stroke="#dc2626"
+                        strokeWidth="4.2"
+                        strokeLinecap="round"
+                      />
+                      <path
+                        d="M12 15.5 C 145 9, 295 8, 405 13.5"
+                        stroke="#fca5a5"
+                        strokeWidth="2.2"
+                        strokeLinecap="round"
+                      />
+                    </svg>
+                  </span>
+                </span>
+              </h1>
+            </div>
 
-      <div className="relative max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 pt-12 sm:pt-16 pb-0">
-        {/* Centered Badge, Headline, Supporting Copy & Dual Pill CTAs */}
-        <div className="max-w-3xl mx-auto text-center space-y-5 animate-fade-in-up">
-          <div className="inline-flex items-center rounded-full bg-white/95 border border-[#dbeafe] px-4 py-1.5 text-xs font-semibold text-[#1e3a8a] shadow-[0_6px_20px_-4px_rgba(37,99,235,0.14)]">
-            Testimonial UI Builder
-          </div>
+            {/* Right Column Aligned Flush Right & Bottom-Aligned to Headline */}
+            <div className="w-full lg:max-w-[375px] xl:max-w-[395px] lg:ml-auto space-y-4">
+              <p className="text-[13.5px] sm:text-sm lg:text-[15px] text-[#374151] leading-[1.55]">
+                Create, customize and embed testimonial widgets on your site.
+                Turn verified customer reviews into clean social proof with one
+                embed snippet.
+              </p>
 
-          <h1 className="text-3xl sm:text-5xl lg:text-[3.4rem] font-bold tracking-[-0.03em] text-[#0a256e] leading-[1.09]">
-            Turn Customer Feedback Into
-            <br className="hidden sm:inline" /> Beautiful Website Testimonials.
-          </h1>
-
-          <p className="max-w-xl mx-auto text-sm sm:text-base text-[#5b6b8c] leading-relaxed">
-            Create, customize and embed beautiful testimonial widgets on your
-            website. Choose your design, add customer reviews and publish with a
-            simple embed code.
-          </p>
-
-          <div className="flex flex-wrap items-center justify-center gap-3.5 pt-2">
-            <Link to="/register">
-              <button
-                type="button"
-                className="h-11 px-7 rounded-full bg-gradient-to-b from-[#3b76f6] to-[#2563eb] text-white text-sm font-medium shadow-[0_12px_26px_-6px_rgba(37,99,235,0.5)] hover:brightness-105 transition-all cursor-pointer"
-              >
-                Get Started Free
-              </button>
-            </Link>
-            <button
-              type="button"
-              onClick={handleExploreClick}
-              className="h-11 px-7 rounded-full bg-white text-[#0f172a] border border-white/95 text-sm font-medium shadow-[0_8px_22px_-6px_rgba(15,23,42,0.14)] hover:bg-slate-50 transition-all cursor-pointer"
-            >
-              Explore Designs
-            </button>
+              <div className="flex flex-wrap items-center gap-3">
+                <Link to="/register">
+                  <button
+                    type="button"
+                    className="group inline-flex items-center gap-2 h-10 sm:h-11 px-5 sm:px-6 rounded-full bg-gradient-to-b from-[#ef4444] to-[#dc2626] text-white text-[13px] sm:text-sm font-semibold shadow-[0_14px_30px_-6px_rgba(220,38,38,0.48)] hover:brightness-105 hover:-translate-y-0.5 transition-all duration-200 cursor-pointer"
+                  >
+                    <span>Get Started Free</span>
+                    <ArrowRight className="h-4 w-4 transition-transform duration-200 group-hover:translate-x-0.5" />
+                  </button>
+                </Link>
+                <button
+                  type="button"
+                  onClick={handleExploreClick}
+                  className="inline-flex items-center gap-2 h-10 sm:h-11 px-5 rounded-full bg-white text-[#111827] border border-red-100/90 text-[13px] sm:text-sm font-semibold shadow-[0_10px_24px_-6px_rgba(17,24,39,0.12)] hover:bg-red-50/50 hover:-translate-y-0.5 transition-all duration-200 cursor-pointer"
+                >
+                  <PlayCircle className="h-4 w-4 text-[#dc2626]" />
+                  <span>Explore Designs</span>
+                </button>
+              </div>
+            </div>
           </div>
         </div>
 
-        {/* Bottom Horizon Stage: Tilted Flanking Cards + Center Multi-Layout Preview */}
-        <div className="relative mt-12 sm:mt-16 min-h-[250px] sm:min-h-[275px] flex items-end justify-center">
-          {/* Left Tilted Floating Card (cloning bottom-left tilted Fondo card) */}
-          <div className="hidden md:block absolute -left-8 lg:-left-6 -bottom-6 w-[300px] lg:w-[330px] -rotate-[8deg] rounded-2xl bg-white/95 backdrop-blur border border-white shadow-[0_24px_60px_-15px_rgba(30,58,138,0.22)] p-5 select-none">
-            <div className="flex items-center justify-between gap-2 mb-2.5">
-              <span className="text-xs font-semibold text-[#0a256e]">
-                Minimal Widget Views
-              </span>
-              <span className="text-[11px] font-medium text-slate-400">
-                Daily
-              </span>
-            </div>
-            <div className="rounded-xl bg-[#f8faff] border border-[#e6efff] p-2.5 mb-2">
-              <div className="flex items-center justify-between mb-1">
-                <StarRow rating={leftSample.rating} size="xs" />
-                <span className="text-[10px] font-medium text-[#2563eb]">
-                  {leftSample.company}
-                </span>
-              </div>
-              <p className="text-[11px] text-slate-600 line-clamp-2 leading-snug">
-                &ldquo;{leftSample.quote}&rdquo;
-              </p>
-            </div>
-            <BarMetricStrip heights={LEFT_BAR_HEIGHTS} />
-          </div>
+        {/* Bottom 5-Card Tight Center-Anchored Testimonial Fan (Cloned Deck Proportions) */}
+        <div className="relative z-10 w-full max-w-[1380px] mx-auto px-4 sm:px-8 lg:px-12 mt-auto pt-2 flex items-end justify-center">
+          <div className="relative w-full h-[250px] sm:h-[285px] lg:h-[310px] flex items-end justify-center">
+            {/* 1. Far-Left Stepped White Card */}
+            <div
+              className="hidden xl:block absolute left-1/2 -translate-x-[515px] -bottom-7 z-10 hover:z-40 animate-hero-card"
+              style={{ animationDelay: '220ms' }}
+            >
+              <div className="flex flex-col justify-between w-[225px] h-[225px] -rotate-[8deg] rounded-t-[20px] rounded-b-2xl bg-white text-[#111827] border border-red-100/90 shadow-[0_22px_50px_-14px_rgba(127,29,29,0.22)] p-4 select-none transition-all duration-300 ease-out hover:-translate-y-4 hover:rotate-0 hover:shadow-[0_28px_64px_-12px_rgba(185,28,28,0.28)]">
+                <div className="flex items-center justify-between gap-2">
+                  <span className="text-xs font-semibold text-[#111827]">
+                    Editorial Card
+                  </span>
+                  <span className="rounded-full bg-red-50 border border-red-100 px-2 py-0.5 text-[9px] font-semibold text-[#dc2626]">
+                    Pro
+                  </span>
+                </div>
 
-          {/* Right Tilted Floating Card (cloning bottom-right tilted Fondo card) */}
-          <div className="hidden md:block absolute -right-8 lg:-right-6 -bottom-6 w-[300px] lg:w-[330px] rotate-[8deg] rounded-2xl bg-white/95 backdrop-blur border border-white shadow-[0_24px_60px_-15px_rgba(30,58,138,0.22)] p-5 select-none">
-            <div className="flex items-center justify-between gap-2 mb-2.5">
-              <span className="text-xs font-semibold text-[#0a256e]">
-                Social Proof Lift
-              </span>
-              <span className="text-[11px] font-medium text-slate-400">
-                Daily
-              </span>
-            </div>
-            <div className="rounded-xl bg-[#f8faff] border border-[#e6efff] p-2.5 mb-2">
-              <div className="flex items-center justify-between mb-1">
-                <StarRow rating={rightSample.rating} size="xs" />
-                <span className="text-[10px] font-medium text-[#2563eb]">
-                  {rightSample.company}
-                </span>
-              </div>
-              <p className="text-[11px] text-slate-600 line-clamp-2 leading-snug">
-                &ldquo;{rightSample.quote}&rdquo;
-              </p>
-            </div>
-            <BarMetricStrip heights={RIGHT_BAR_HEIGHTS} />
-          </div>
+                <div className="space-y-2 my-auto">
+                  <StarRow rating={editorialSample.rating} size="xs" />
+                  <p className="text-[11px] text-zinc-600 leading-relaxed line-clamp-3">
+                    &ldquo;{editorialSample.quote}&rdquo;
+                  </p>
+                </div>
 
-          {/* Center Multi-Layout Widget Preview Card (cropped neatly onto bottom baseline) */}
-          <div className="relative z-10 w-full max-w-xl rounded-t-2xl sm:rounded-t-3xl bg-white/95 backdrop-blur-md border border-b-0 border-white shadow-[0_-10px_50px_-12px_rgba(30,58,138,0.18)] p-4 sm:p-5">
-            <div className="flex flex-wrap items-center justify-between gap-2 pb-3.5 border-b border-slate-100">
-              <div className="flex items-center gap-2">
-                <span className="h-2 w-2 rounded-full bg-[#2563eb]" />
-                <span className="text-xs font-semibold text-[#0a256e]">
-                  Live Widget Preview
-                </span>
-                <span className="hidden sm:inline text-[11px] text-slate-400">
-                  · Sample Layouts
-                </span>
-              </div>
-
-              <div className="inline-flex items-center rounded-full bg-slate-100 p-0.5 border border-slate-200/70">
-                {CENTER_MODES.map((mode) => (
-                  <button
-                    key={mode}
-                    type="button"
-                    onClick={() => setCenterMode(mode)}
-                    className={`px-2.5 py-1 rounded-full text-[11px] font-medium transition-all cursor-pointer ${
-                      centerMode === mode
-                        ? 'bg-white text-[#0a256e] shadow-xs'
-                        : 'text-slate-500 hover:text-slate-900'
-                    }`}
-                  >
-                    {mode}
-                  </button>
-                ))}
+                <div className="flex items-center gap-2 pt-2.5 border-t border-red-50">
+                  <span className="h-6 w-6 rounded-full bg-[#dc2626] text-white flex items-center justify-center text-[9px] font-semibold shrink-0">
+                    {editorialSample.initials}
+                  </span>
+                  <div className="min-w-0">
+                    <div className="text-[10.5px] font-semibold text-[#111827] truncate">
+                      {editorialSample.name}
+                    </div>
+                    <div className="text-[9px] text-zinc-500 truncate">
+                      {editorialSample.company}
+                    </div>
+                  </div>
+                </div>
               </div>
             </div>
 
-            {centerMode === 'Minimal' && (
-              <div className="pt-4 grid grid-cols-1 sm:grid-cols-2 gap-3">
-                {centerSamples.slice(0, 2).map((item) => (
+            {/* 2. Inner-Left Stepped White Card */}
+            <div
+              className="hidden md:block absolute left-1/2 -translate-x-[275px] lg:-translate-x-[355px] -bottom-4 z-20 hover:z-40 animate-hero-card"
+              style={{ animationDelay: '130ms' }}
+            >
+              <div className="flex flex-col justify-between w-[215px] lg:w-[245px] h-[240px] lg:h-[260px] -rotate-[4.2deg] rounded-t-[20px] rounded-b-2xl bg-white text-[#111827] border border-red-100/90 shadow-[0_24px_55px_-14px_rgba(127,29,29,0.22)] p-4 sm:p-5 select-none transition-all duration-300 ease-out hover:-translate-y-4 hover:rotate-0 hover:shadow-[0_28px_64px_-12px_rgba(185,28,28,0.28)]">
+                <div className="flex items-center justify-between gap-2">
+                  <span className="text-xs font-semibold text-[#111827]">
+                    Minimal Card
+                  </span>
+                  <Quote className="h-3.5 w-3.5 text-[#dc2626]" />
+                </div>
+
+                <div className="space-y-2 my-auto">
+                  <StarRow rating={minimalSample.rating} size="xs" />
+                  <p className="text-[11.5px] text-zinc-700 leading-relaxed line-clamp-3">
+                    &ldquo;{minimalSample.quote}&rdquo;
+                  </p>
+                </div>
+
+                <div className="flex items-center justify-between gap-2 pt-2.5 border-t border-red-50">
+                  <div className="flex items-center gap-2 min-w-0">
+                    <span className="h-6 w-6 rounded-full bg-red-100 text-[#b91c1c] flex items-center justify-center text-[9px] font-semibold shrink-0">
+                      {minimalSample.initials}
+                    </span>
+                    <div className="min-w-0">
+                      <div className="text-[10.5px] font-semibold text-[#111827] truncate">
+                        {minimalSample.name}
+                      </div>
+                      <div className="text-[9px] text-zinc-500 truncate">
+                        {minimalSample.company}
+                      </div>
+                    </div>
+                  </div>
+                  <span className="rounded-full bg-red-50 px-2 py-0.5 text-[9px] font-semibold text-[#dc2626] shrink-0">
+                    5.0 ★
+                  </span>
+                </div>
+              </div>
+            </div>
+
+            {/* 3. Center Focal Card: Prominent White Testimonial Showcase */}
+            <div
+              className="relative z-30 w-full max-w-[340px] sm:max-w-[370px] lg:max-w-[395px] h-[250px] sm:h-[285px] lg:h-[310px] rounded-t-[22px] sm:rounded-t-[24px] bg-white text-[#111827] border border-b-0 border-red-100/95 shadow-[0_-14px_54px_-12px_rgba(127,29,29,0.22)] p-4 sm:p-5 lg:p-6 flex flex-col justify-between animate-hero-card transition-all duration-300 ease-out hover:-translate-y-2 hover:shadow-[0_-18px_64px_-10px_rgba(185,28,28,0.28)]"
+              style={{ animationDelay: '50ms' }}
+            >
+              {/* Header Row */}
+              <div className="flex items-center justify-between gap-2 pb-2.5 border-b border-red-50">
+                <div className="flex items-center gap-2">
+                  <span className="h-2 w-2 rounded-full bg-[#dc2626] animate-pulse" />
+                  <span className="text-xs sm:text-sm font-semibold text-[#111827]">
+                    Featured Testimonials
+                  </span>
+                </div>
+
+                <span className="inline-flex items-center gap-1 rounded-full bg-red-50 border border-red-100 px-2.5 py-0.5 text-[10px] font-semibold text-[#dc2626]">
+                  <CheckCircle2 className="h-3 w-3" />
+                  Verified
+                </span>
+              </div>
+
+              {/* Compact Rating Summary */}
+              <div className="py-2 flex flex-wrap items-center justify-between gap-2">
+                <div className="flex items-center gap-2">
+                  <span className="text-xl sm:text-2xl font-bold tracking-tight text-[#111827]">
+                    4.9 ★
+                  </span>
+                  <span className="rounded-full bg-red-50 px-2 py-0.5 text-[10px] font-semibold text-[#dc2626]">
+                    98% positive
+                  </span>
+                </div>
+
+                <div className="flex items-center gap-2.5 text-[10px] text-zinc-500">
+                  <span className="inline-flex items-center gap-1">
+                    <span className="h-1.5 w-1.5 rounded-full bg-[#dc2626]" />
+                    Minimal
+                  </span>
+                  <span className="inline-flex items-center gap-1">
+                    <span className="h-1.5 w-1.5 rounded-full bg-[#ef4444]" />
+                    Grid
+                  </span>
+                  <span className="inline-flex items-center gap-1">
+                    <span className="h-1.5 w-1.5 rounded-full bg-[#fca5a5]" />
+                    Carousel
+                  </span>
+                </div>
+              </div>
+
+              {/* Compact Two-Column Testimonial Grid */}
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                {[centerLeftSample, centerRightSample].map((item, idx) => (
                   <div
                     key={item.id}
-                    className="rounded-xl border border-slate-200/80 bg-[#f9fbff] p-3.5 space-y-2"
+                    className="rounded-xl border border-red-100/80 bg-[#fffafa] p-3 flex flex-col justify-between space-y-2 hover:border-red-200 transition-colors"
                   >
-                    <StarRow rating={item.rating} size="xs" />
-                    <p className="text-xs text-slate-700 leading-relaxed line-clamp-2">
+                    <div className="flex items-center justify-between gap-1.5">
+                      <StarRow rating={item.rating} size="xs" />
+                      <span className="text-[9px] font-medium text-zinc-400">
+                        {item.date}
+                      </span>
+                    </div>
+
+                    <p className="text-[11px] text-zinc-700 leading-snug line-clamp-2 sm:line-clamp-3">
                       &ldquo;{item.quote}&rdquo;
                     </p>
-                    <div className="flex items-center gap-2 pt-1">
+
+                    <div className="flex items-center gap-2 pt-1.5 border-t border-red-50">
                       <span
-                        className={`h-6 w-6 rounded-full flex items-center justify-center text-[10px] font-semibold ${item.avatarBg}`}
+                        className={`h-5 w-5 rounded-full flex items-center justify-center text-[9px] font-semibold shrink-0 ${
+                          idx === 0
+                            ? 'bg-[#dc2626] text-white'
+                            : 'bg-red-100 text-[#b91c1c]'
+                        }`}
                       >
                         {item.initials}
                       </span>
                       <div className="min-w-0">
-                        <div className="text-[11px] font-semibold text-[#0a256e] truncate">
+                        <div className="text-[10px] font-semibold text-[#111827] truncate">
                           {item.name}
                         </div>
-                        <div className="text-[10px] text-slate-500 truncate">
+                        <div className="text-[9px] text-zinc-500 truncate">
                           {item.company}
                         </div>
                       </div>
@@ -222,84 +286,87 @@ export function Hero() {
                   </div>
                 ))}
               </div>
-            )}
+            </div>
 
-            {centerMode === 'Grid' && (
-              <div className="pt-4 grid grid-cols-1 sm:grid-cols-3 gap-2.5">
-                {centerSamples.map((item) => (
-                  <div
-                    key={item.id}
-                    className="rounded-xl border border-slate-200/80 bg-[#f9fbff] p-3 space-y-1.5"
-                  >
-                    <StarRow rating={item.rating} size="xs" />
-                    <p className="text-[11px] text-slate-700 line-clamp-2 leading-snug">
-                      &ldquo;{item.quote}&rdquo;
+            {/* 4. Inner-Right Stepped White Card */}
+            <div
+              className="hidden md:block absolute left-1/2 translate-x-[60px] lg:translate-x-[110px] -bottom-4 z-20 hover:z-40 animate-hero-card"
+              style={{ animationDelay: '130ms' }}
+            >
+              <div className="flex flex-col justify-between w-[215px] lg:w-[245px] h-[240px] lg:h-[260px] rotate-[4.2deg] rounded-t-[20px] rounded-b-2xl bg-white text-[#111827] border border-red-100/90 shadow-[0_24px_55px_-14px_rgba(127,29,29,0.22)] p-4 sm:p-5 select-none transition-all duration-300 ease-out hover:-translate-y-4 hover:rotate-0 hover:shadow-[0_28px_64px_-12px_rgba(185,28,28,0.28)]">
+                <div className="flex items-center justify-between gap-2">
+                  <span className="text-xs font-semibold text-[#111827]">
+                    Social Proof Wall
+                  </span>
+                  <span className="rounded-full bg-red-50 px-2 py-0.5 text-[9px] font-semibold text-[#dc2626]">
+                    Grid Layout
+                  </span>
+                </div>
+
+                <div className="space-y-2.5 my-auto">
+                  <div className="rounded-lg border-l-2 border-[#dc2626] bg-[#fffafa] p-3 space-y-1.5">
+                    <StarRow rating={stackSample.rating} size="xs" />
+                    <p className="text-[10.5px] text-zinc-700 leading-snug line-clamp-2">
+                      &ldquo;{stackSample.quote}&rdquo;
                     </p>
-                    <div className="text-[10px] font-semibold text-[#0a256e] truncate pt-0.5">
-                      {item.name} · {item.company}
+                    <div className="text-[9.5px] font-semibold text-[#111827]">
+                      {stackSample.name} · {stackSample.company}
                     </div>
                   </div>
-                ))}
-              </div>
-            )}
 
-            {centerMode === 'Carousel' && (
-              <div className="pt-4">
-                <div className="rounded-xl border border-slate-200/80 bg-[#f9fbff] p-4 text-center space-y-2">
-                  <div className="flex justify-center">
-                    <StarRow rating={centerSamples[0].rating} size="xs" />
-                  </div>
-                  <p className="text-xs sm:text-sm font-medium text-[#0a256e] max-w-md mx-auto leading-relaxed">
-                    &ldquo;{centerSamples[0].quote}&rdquo;
-                  </p>
-                  <div className="text-[11px] text-slate-500">
-                    {centerSamples[0].name} · {centerSamples[0].role},{' '}
-                    {centerSamples[0].company}
-                  </div>
-                  <div className="flex items-center justify-center gap-1 pt-1">
-                    <span className="h-1.5 w-5 rounded-full bg-[#2563eb]" />
-                    <span className="h-1.5 w-1.5 rounded-full bg-slate-300" />
-                    <span className="h-1.5 w-1.5 rounded-full bg-slate-300" />
-                  </div>
-                </div>
-              </div>
-            )}
-
-            {centerMode === 'Embed' && (
-              <div className="pt-4">
-                <div className="rounded-xl bg-[#0a256e] text-white p-3.5 space-y-2.5">
-                  <div className="flex items-center justify-between gap-2">
-                    <span className="inline-flex items-center gap-1.5 text-[11px] font-medium text-blue-100">
-                      <Code2 className="h-3.5 w-3.5 text-blue-300" />
-                      1-Line Website Embed
+                  <div className="rounded-lg border border-red-100/70 bg-white px-2.5 py-2 flex items-center justify-between gap-2">
+                    <span className="text-[9.5px] font-semibold text-[#111827] truncate">
+                      {minimalSample.name}
                     </span>
-                    <button
-                      type="button"
-                      onClick={handleCopyEmbed}
-                      className="inline-flex items-center gap-1 rounded-full bg-white/15 hover:bg-white/25 px-2.5 py-1 text-[10px] font-medium transition-colors cursor-pointer"
-                    >
-                      {copiedEmbed ? (
-                        <>
-                          <Check className="h-3 w-3 text-emerald-300" />
-                          <span>Copied</span>
-                        </>
-                      ) : (
-                        <>
-                          <Copy className="h-3 w-3" />
-                          <span>Copy</span>
-                        </>
-                      )}
-                    </button>
+                    <StarRow rating={5} size="xs" className="shrink-0" />
                   </div>
-                  <pre className="rounded-lg bg-black/30 p-2.5 text-[10px] font-mono text-blue-100 overflow-x-auto">
-                    {`<script src="https://cdn.testimonialui.app/embed.js" data-widget="acme_saas" async></script>`}
-                  </pre>
                 </div>
               </div>
-            )}
+            </div>
+
+            {/* 5. Far-Right Stepped White Card */}
+            <div
+              className="hidden xl:block absolute left-1/2 translate-x-[290px] -bottom-7 z-10 hover:z-40 animate-hero-card"
+              style={{ animationDelay: '220ms' }}
+            >
+              <div className="flex flex-col justify-between w-[225px] h-[225px] rotate-[8deg] rounded-t-[20px] rounded-b-2xl bg-white text-[#111827] border border-red-100/90 shadow-[0_22px_50px_-14px_rgba(127,29,29,0.22)] p-4 select-none transition-all duration-300 ease-out hover:-translate-y-4 hover:rotate-0 hover:shadow-[0_28px_64px_-12px_rgba(185,28,28,0.28)]">
+                <div className="flex items-center justify-between gap-2">
+                  <span className="text-xs font-semibold text-[#111827]">
+                    Trust Strip
+                  </span>
+                  <MoreHorizontal className="h-3.5 w-3.5 text-zinc-400" />
+                </div>
+
+                <div className="space-y-2 my-auto">
+                  <StarRow rating={trustSample.rating} size="xs" />
+                  <p className="text-[11px] text-zinc-600 leading-relaxed line-clamp-3">
+                    &ldquo;{trustSample.quote}&rdquo;
+                  </p>
+                </div>
+
+                <div className="flex items-center justify-between gap-2 pt-2.5 border-t border-red-50">
+                  <div className="flex items-center gap-1.5 min-w-0">
+                    <span className="h-6 w-6 rounded-full bg-[#dc2626] text-white flex items-center justify-center text-[9px] font-semibold shrink-0">
+                      {trustSample.initials}
+                    </span>
+                    <div className="min-w-0">
+                      <div className="text-[10.5px] font-semibold text-[#111827] truncate">
+                        {trustSample.name}
+                      </div>
+                      <div className="text-[9px] text-zinc-500 truncate">
+                        {trustSample.company}
+                      </div>
+                    </div>
+                  </div>
+                  <span className="rounded-full bg-red-50 px-2 py-0.5 text-[9px] font-semibold text-[#dc2626] shrink-0">
+                    Verified
+                  </span>
+                </div>
+              </div>
+            </div>
           </div>
         </div>
-      </div>
-    </section>
+      </section>
+    </div>
   );
 }

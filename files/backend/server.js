@@ -1,3 +1,6 @@
+import fs from 'node:fs';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
 import express from 'express';
 import helmet from 'helmet';
 import { connectDatabase } from './config/db.js';
@@ -7,10 +10,15 @@ import { appCors, publicEmbedCors } from './middleware/corsMiddleware.js';
 import { errorHandler, notFoundHandler } from './middleware/errorMiddleware.js';
 import apiRoutes from './routes/index.js';
 
+const __dirname = path.dirname(fileURLToPath(import.meta.url));
+const frontendDistPath = path.resolve(__dirname, '../frontend/dist');
+const frontendIndexPath = path.join(frontendDistPath, 'index.html');
+
 const app = express();
 
 app.use(
   helmet({
+    contentSecurityPolicy: false,
     crossOriginResourcePolicy: { policy: 'cross-origin' },
   })
 );
@@ -27,6 +35,15 @@ app.use('/api', (req, res, next) => {
   return appCors(req, res, next);
 });
 app.use('/api', apiRoutes);
+app.use('/api', notFoundHandler);
+
+// Serve the built React frontend from the same host in single-deployment mode
+if (fs.existsSync(frontendIndexPath)) {
+  app.use(express.static(frontendDistPath));
+  app.get(/^(?!\/api(?:\/|$)|\/embed\.js$).*/, (_req, res) => {
+    res.sendFile(frontendIndexPath);
+  });
+}
 
 app.use(notFoundHandler);
 app.use(errorHandler);

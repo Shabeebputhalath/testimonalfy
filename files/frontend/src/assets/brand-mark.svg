@@ -1,9 +1,42 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32" fill="none">
-  <rect width="32" height="32" rx="8" fill="#4F46E5" />
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 40 40" fill="none">
+  <defs>
+    <linearGradient id="tmRedFront" x1="4" y1="8" x2="32" y2="34" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#FF3B3B" />
+      <stop offset="55%" stop-color="#DC2626" />
+      <stop offset="100%" stop-color="#991B1B" />
+    </linearGradient>
+    <linearGradient id="tmRedBack" x1="2" y1="12" x2="26" y2="36" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#B91C1C" />
+      <stop offset="100%" stop-color="#7F1D1D" />
+    </linearGradient>
+  </defs>
+
+  <!-- Back layered quote bubble -->
+  <rect x="4" y="13" width="23" height="19" rx="5" transform="rotate(-6 4 13)" fill="url(#tmRedBack)" opacity="0.88" />
+
+  <!-- Front glossy speech bubble -->
   <path
-    d="M9 11.5C9 10.1193 10.1193 9 11.5 9H20.5C21.8807 9 23 10.1193 23 11.5V17.5C23 18.8807 21.8807 20 20.5 20H15L11 23V20H11.5C10.1193 20 9 18.8807 9 17.5V11.5Z"
-    stroke="#FFFFFF"
-    stroke-width="2"
-    stroke-linejoin="round"
+    d="M8.5 13.5C8.5 11.0147 10.5147 9 13 9H28.5C30.9853 9 33 11.0147 33 13.5V24.5C33 26.9853 30.9853 29 28.5 29H25.5L29.5 34.5L21 29H13C10.5147 29 8.5 26.9853 8.5 24.5V13.5Z"
+    fill="url(#tmRedFront)"
+  />
+  <path
+    d="M9.2 13.5C9.2 11.4013 10.9013 9.7 13 9.7H28.5C30.5987 9.7 32.3 11.4013 32.3 13.5V24.5C32.3 26.5987 30.5987 28.3 28.5 28.3H24.2L27.5 32.6L21.3 28.3H13C10.9013 28.3 9.2 26.5987 9.2 24.5V13.5Z"
+    stroke="#FCA5A5"
+    stroke-opacity="0.45"
+    stroke-width="0.9"
+  />
+
+  <!-- Crisp white quote mark -->
+  <path
+    d="M15.8 17.5C15.1 17.5 14.5 18.1 14.5 18.8C14.5 19.5 15.1 20.1 15.8 20.1C16.5 20.1 17.1 19.5 17.1 18.8C17.1 17.3 16.1 15.9 14.7 15.3L15.4 14.3C16.9 15.1 17.8 16.6 17.8 18.6C17.8 20.3 16.9 21.3 15.6 21.3C14.3 21.3 13.4 20.3 13.4 18.9C13.4 17.5 14.4 16.5 15.8 16.5V17.5ZM20.8 17.5C20.1 17.5 19.5 18.1 19.5 18.8C19.5 19.5 20.1 20.1 20.8 20.1C21.5 20.1 22.1 19.5 22.1 18.8C22.1 17.3 21.1 15.9 19.7 15.3L20.4 14.3C21.9 15.1 22.8 16.6 22.8 18.6C22.8 20.3 21.9 21.3 20.6 21.3C19.3 21.3 18.4 20.3 18.4 18.9C18.4 17.5 19.4 16.5 20.8 16.5V17.5Z"
+    fill="#FFFFFF"
+  />
+  <rect x="24" y="16.4" width="5.5" height="1.6" rx="0.8" fill="#FECACA" fill-opacity="0.7" />
+  <rect x="22" y="20.2" width="7.5" height="1.6" rx="0.8" fill="#FECACA" fill-opacity="0.55" />
+
+  <!-- Top-right 4-point red sparkle -->
+  <path
+    d="M35.2 2.5L36.1 5.6L39.2 6.5L36.1 7.4L35.2 10.5L34.3 7.4L31.2 6.5L34.3 5.6L35.2 2.5Z"
+    fill="#EF4444"
   />
 </svg>

@@ -7,7 +7,7 @@ import {
   Hero,
   HowItWorks,
   Pricing,
-  ProductPreview,
+  // ProductPreview,
 } from '../components/marketing';
 
 export function LandingPage() {
@@ -25,9 +25,9 @@ export function LandingPage() {
   return (
     <div>
       <Hero />
-      <ProductPreview />
-      <Features />
+      {/* <ProductPreview /> */}
       <HowItWorks />
+      <Features />
       <DesignPreview />
       <Pricing />
       <FAQ />
