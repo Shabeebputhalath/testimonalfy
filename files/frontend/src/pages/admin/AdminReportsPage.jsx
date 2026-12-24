@@ -1,12 +1,16 @@
-import { Calendar, Layers } from 'lucide-react';
-import { useState } from 'react';
+import { Activity, Calendar } from 'lucide-react';
+import { useMemo, useState } from 'react';
 import {
-  AdminGoalProgressCard,
   AdminPairedBarChart,
   AdminRingBudgetChart,
+  AdminWidgetUsageChart,
 } from '../../components/admin/AdminCharts';
 import { Badge } from '../../components/ui';
-import { ADMIN_WIDGET_USAGE_BY_DESIGN } from '../../data/adminData';
+import {
+  getAdminMetricsSummary,
+  PLATFORM_ACTIVITY_LOGS,
+  PLATFORM_TIME_SERIES,
+} from '../../data/adminData';
 
 const RANGE_LABELS = {
   '30d': 'Last 30 Days',
@@ -16,10 +20,14 @@ const RANGE_LABELS = {
 
 export function AdminReportsPage() {
   const [dateRange, setDateRange] = useState('12m');
+  const summary = useMemo(() => getAdminMetricsSummary(), []);
+  const series = PLATFORM_TIME_SERIES[dateRange] || PLATFORM_TIME_SERIES['12m'];
+  const latestPoint = series[series.length - 1];
+  const newSignupsSum = series.reduce((sum, pt) => sum + pt.newSignups, 0);
 
   return (
     <div className="space-y-5 animate-fade-in-up">
-      {/* Toolbar Header & Date-Range Pill Filter */}
+      {/* Date-Range Filter Toolbar */}
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="inline-flex items-center gap-1 rounded-full bg-white border border-red-100 p-1">
           <Calendar className="h-3.5 w-3.5 text-[#dc2626] ml-2.5 mr-1" />
@@ -44,69 +52,96 @@ export function AdminReportsPage() {
         </div>
 
         <Badge variant="brand">
-          Showing {RANGE_LABELS[dateRange]} (Sample Telemetry)
+          Window: {RANGE_LABELS[dateRange]} (Sample Analytics)
         </Badge>
       </div>
 
-      {/* Analytics Split Row */}
+      {/* Period Telemetry KPI Strip */}
+      <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
+        {[
+          {
+            label: 'New Registrations (Window)',
+            value: newSignupsSum,
+            note: `Total base: ${summary.totalUsers} accounts`,
+          },
+          {
+            label: 'Widget Creations',
+            value: latestPoint.widgets,
+            note: `${latestPoint.publishedWidgets} published live`,
+          },
+          {
+            label: 'Cumulative Widget Views',
+            value: latestPoint.views.toLocaleString(),
+            note: 'Verified across customer embeds',
+          },
+          {
+            label: 'MRR Trajectory',
+            value: `₹${latestPoint.mrr.toLocaleString('en-IN')}`,
+            note: `${summary.activeProSubscriptions} Pro · ${summary.activeStudioSubscriptions} Studio`,
+          },
+        ].map((item) => (
+          <div
+            key={item.label}
+            className="rounded-[20px] bg-white border border-red-100/90 p-4 shadow-2xs"
+          >
+            <p className="text-[11px] font-medium text-zinc-400">{item.label}</p>
+            <p className="mt-1 font-[family-name:var(--font-display)] text-2xl font-extrabold text-[#111827] tabular-nums">
+              {item.value}
+            </p>
+            <p className="mt-1.5 text-[11px] text-[#dc2626]">{item.note}</p>
+          </div>
+        ))}
+      </div>
+
+      {/* Row 1: User & Widget Growth + Plan Distribution */}
       <div className="grid grid-cols-1 lg:grid-cols-[1.68fr_1fr] gap-5">
         <AdminPairedBarChart
           range={dateRange}
           onRangeChange={setDateRange}
-          title="User & widget growth"
+          title="User growth & widget creation"
         />
         <AdminRingBudgetChart
-          title="Subscription mix"
+          title="Plan distribution"
           linkTo="/admin/subscriptions"
         />
       </div>
 
-      {/* Widget Usage Breakdown + Targets */}
-      <div className="grid grid-cols-1 lg:grid-cols-[1.68fr_1fr] gap-5">
-        <div className="rounded-[22px] bg-white border border-red-100/90 p-5 sm:p-6 shadow-[0_8px_24px_-18px_rgba(220,38,38,0.14)] space-y-4">
-          <div className="flex flex-wrap items-center justify-between gap-3">
-            <div className="flex items-center gap-2.5">
-              <span className="h-9 w-9 rounded-full bg-[#fef2f2] border border-red-100 text-[#dc2626] flex items-center justify-center">
-                <Layers className="h-4 w-4" />
-              </span>
-              <div>
-                <h2 className="font-[family-name:var(--font-display)] text-base sm:text-lg font-bold text-[#111827]">
-                  Widget usage by design style
-                </h2>
-                <p className="text-xs text-zinc-400">
-                  Active published widgets across customer websites
-                </p>
-              </div>
-            </div>
-            <Badge variant="brand">6,145 Total</Badge>
-          </div>
+      {/* Row 2: Subscription Revenue Growth + Widget Design Popularity + Activity */}
+      <div className="grid grid-cols-1 lg:grid-cols-3 gap-5">
+        <AdminPairedBarChart
+          range={dateRange}
+          title="Subscription growth (MRR)"
+          metricPair="revenue"
+        />
 
-          <div className="space-y-3.5 pt-1">
-            {ADMIN_WIDGET_USAGE_BY_DESIGN.map((row) => (
-              <div key={row.design} className="space-y-1.5">
-                <div className="flex items-center justify-between text-xs sm:text-[13px]">
-                  <span className="font-semibold text-[#111827]">
-                    {row.design}
-                  </span>
-                  <span className="text-zinc-500 tabular-nums">
-                    <strong className="text-[#111827]">
-                      {row.activeCount.toLocaleString()}
-                    </strong>{' '}
-                    ({row.sharePercent}%)
+        <AdminWidgetUsageChart />
+
+        <div className="rounded-[22px] bg-white border border-red-100/90 p-5 sm:p-6 shadow-[0_8px_24px_-18px_rgba(220,38,38,0.14)] space-y-3">
+          <div className="flex items-center justify-between">
+            <h2 className="font-[family-name:var(--font-display)] text-base sm:text-lg font-bold text-[#111827]">
+              Platform activity
+            </h2>
+            <Activity className="h-4 w-4 text-[#dc2626]" />
+          </div>
+          <div className="space-y-2.5">
+            {PLATFORM_ACTIVITY_LOGS.map((act) => (
+              <div
+                key={act.id}
+                className="rounded-xl bg-[#fffafa] border border-red-100/70 px-3 py-2.5"
+              >
+                <div className="flex items-center justify-between gap-2">
+                  <p className="text-xs font-semibold text-[#111827]">
+                    {act.title}
+                  </p>
+                  <span className="text-[10px] text-zinc-400 shrink-0">
+                    {act.time}
                   </span>
                 </div>
-                <div className="h-2.5 w-full rounded-full bg-red-50 overflow-hidden">
-                  <div
-                    className="h-full rounded-full bg-gradient-to-r from-[#b91c1c] to-[#ef4444] transition-all duration-500"
-                    style={{ width: `${row.sharePercent}%` }}
-                  />
-                </div>
+                <p className="text-[11px] text-zinc-500 mt-0.5">{act.detail}</p>
               </div>
             ))}
           </div>
         </div>
-
-        <AdminGoalProgressCard />
       </div>
     </div>
   );

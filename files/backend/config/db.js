@@ -1,17 +1,25 @@
 import mongoose from 'mongoose';
-import env from './env.js';
+import './env.js';
 
 let connectionPromise = null;
+let listenersBound = false;
+let warnedUnconfigured = false;
 
 /**
- * Establishes the MongoDB connection when MONGODB_URI is configured.
- * Leaves database connectivity optional during early scaffolding so the
- * server can still boot for health checks and route verification.
- * Caches the active connection promise for serverless reuse on Vercel.
+ * Connects to MongoDB via Mongoose using process.env.MONGODB_URI.
+ * Rejects on connection failures so the server never silently starts with
+ * a broken database URI. Returns null if MONGODB_URI is not configured yet.
  */
 export async function connectDatabase() {
-  if (!env.mongoUri) {
-    console.warn('[db] MONGODB_URI is not set. Skipping MongoDB connection.');
+  const uri = (process.env.MONGODB_URI || '').trim();
+
+  if (!uri) {
+    if (!warnedUnconfigured) {
+      warnedUnconfigured = true;
+      console.warn(
+        '[db] MONGODB_URI is not configured in .env. Database connection skipped (status: disconnected).'
+      );
+    }
     return null;
   }
 
@@ -19,15 +27,33 @@ export async function connectDatabase() {
     return mongoose.connection;
   }
 
+  if (!listenersBound) {
+    listenersBound = true;
+    mongoose.connection.on('error', (error) => {
+      console.error('[db] MongoDB runtime error:', error.message);
+    });
+    mongoose.connection.on('disconnected', () => {
+      console.warn('[db] MongoDB disconnected.');
+    });
+  }
+
   if (!connectionPromise) {
     connectionPromise = mongoose
-      .connect(env.mongoUri)
+      .connect(uri, {
+        serverSelectionTimeoutMS: 5000,
+      })
       .then((connection) => {
-        console.log(`[db] Connected to MongoDB: ${connection.connection.host}`);
+        if (mongoose.connection.readyState !== 1) {
+          throw new Error('MongoDB connection did not reach connected state.');
+        }
+        console.log(
+          `[db] Connected to MongoDB: ${connection.connection.host}/${connection.connection.name}`
+        );
         return connection;
       })
       .catch((error) => {
         connectionPromise = null;
+        console.error('[db] MongoDB connection failed:', error.message);
         throw error;
       });
   }

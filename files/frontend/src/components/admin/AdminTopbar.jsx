@@ -15,6 +15,7 @@ export function AdminTopbar({
   onOpenMobileSidebar,
   searchQuery = '',
   onSearchChange,
+  surfaceMode = 'white',
 }) {
   const [profileOpen, setProfileOpen] = useState(false);
   const [alertsOpen, setAlertsOpen] = useState(false);
@@ -53,21 +54,27 @@ export function AdminTopbar({
     };
   }, []);
 
+  const stickySurface =
+    surfaceMode === 'blush' ? 'bg-[#fff7f7]/95' : 'bg-white/95';
+  const isSearchExpanded = Boolean(searchOpen || searchQuery);
+
   return (
-    <header className="sticky top-0 z-30 bg-inherit/95 backdrop-blur-sm px-4 sm:px-6 lg:px-8 pt-4 pb-3 flex items-center justify-between gap-4">
+    <header
+      className={`sticky top-0 z-30 ${stickySurface} backdrop-blur-sm border-b border-red-100/60 px-4 sm:px-6 lg:px-8 pt-4 pb-3 flex items-center justify-between gap-3 sm:gap-4`}
+    >
       {/* Left: Mobile Trigger + Large Reference-Matched Greeting / Page Heading */}
       <div className="flex items-center gap-3 min-w-0">
         <button
           type="button"
           onClick={onOpenMobileSidebar}
           aria-label="Open admin navigation"
-          className="lg:hidden p-2 -ml-2 rounded-full border border-red-100 bg-white text-zinc-600 hover:bg-red-50 hover:text-[#dc2626] transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#dc2626]/40"
+          className="lg:hidden p-2 -ml-2 rounded-full border border-red-100 bg-white text-zinc-600 hover:bg-red-50 hover:text-[#dc2626] transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#dc2626]/40 shrink-0"
         >
           <Menu className="h-5 w-5" />
         </button>
 
-        <div className="min-w-0">
-          <h1 className="font-[family-name:var(--font-display)] text-xl sm:text-2xl lg:text-[26px] font-bold tracking-tight text-[#111827] truncate leading-tight">
+        <div className={`min-w-0 ${isSearchExpanded ? 'hidden sm:block' : ''}`}>
+          <h1 className="font-[family-name:var(--font-display)] text-lg sm:text-2xl lg:text-[26px] font-bold tracking-tight text-[#111827] truncate leading-tight">
             {isOverview ? 'Welcome back, Admin!' : currentPage.title}
           </h1>
           <p className="text-xs text-zinc-400 truncate mt-0.5">
@@ -77,9 +84,9 @@ export function AdminTopbar({
       </div>
 
       {/* Right: Circular Search Toggle + Notification Pill w/ Badge + Owner Profile Pill */}
-      <div className="flex items-center gap-2.5 sm:gap-3 shrink-0">
-        {searchOpen || searchQuery ? (
-          <div className="relative w-44 sm:w-64 animate-fade-in-up">
+      <div className="flex items-center gap-2 sm:gap-3 shrink-0 ml-auto">
+        {isSearchExpanded ? (
+          <div className="relative w-40 sm:w-64 animate-fade-in-up">
             <Search
               aria-hidden="true"
               className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-zinc-400"

@@ -1,109 +1,50 @@
-import { LogOut, Menu, PanelLeftOpen, X } from 'lucide-react';
+import { LogOut, ShieldCheck, X } from 'lucide-react';
 import { useEffect } from 'react';
 import { NavLink } from 'react-router-dom';
 import { BrandLogo } from '../ui';
 import { DASHBOARD_NAV_ITEMS } from './navConfig';
 
-const PRIMARY_ROUTES = new Set([
+const GROUP_ONE_ROUTES = new Set([
   '/dashboard',
   '/dashboard/projects',
   '/dashboard/designs',
   '/dashboard/testimonials',
-  '/dashboard/widgets',
 ]);
 
-function SidebarNavGroup({ items, collapsed, onNavigate }) {
-  return (
-    <div className="space-y-1">
-      {items.map(({ label, to, icon: Icon }) => (
-        <NavLink
-          key={to}
-          to={to}
-          end={to === '/dashboard'}
-          onClick={onNavigate}
-          title={collapsed ? label : undefined}
-          aria-label={collapsed ? label : undefined}
-          className={({ isActive }) =>
-            `group flex items-center rounded-full text-[13.5px] font-medium transition-all duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/60 ${
-              collapsed ? 'justify-center px-2.5 py-2.5' : 'gap-3 px-4 py-2.5'
-            } ${
-              isActive
-                ? 'bg-white text-[#991b1b] font-semibold shadow-[0_10px_24px_-8px_rgba(0,0,0,0.28)]'
-                : 'text-red-100/85 hover:bg-white/12 hover:text-white'
-            }`
-          }
-        >
-          {({ isActive }) => (
-            <>
-              <Icon
-                className={`h-4 w-4 shrink-0 transition-transform duration-200 ${
-                  isActive
-                    ? 'text-[#dc2626]'
-                    : 'text-red-200/80 group-hover:text-white group-hover:scale-105'
-                }`}
-              />
-              {!collapsed && <span className="truncate">{label}</span>}
-            </>
-          )}
-        </NavLink>
-      ))}
-    </div>
-  );
-}
+const GROUP_TWO_ROUTES = new Set([
+  '/dashboard/widgets',
+  '/dashboard/billing',
+]);
 
-function SidebarNav({ collapsed = false, onNavigate }) {
-  const primaryItems = DASHBOARD_NAV_ITEMS.filter((item) =>
-    PRIMARY_ROUTES.has(item.to),
-  );
-  const utilityItems = DASHBOARD_NAV_ITEMS.filter(
-    (item) => !PRIMARY_ROUTES.has(item.to),
-  );
+const GROUP_THREE_ROUTES = new Set(['/dashboard/settings']);
 
+function FloatingRailItem({ to, label, icon: Icon, end = false }) {
   return (
-    <nav
-      aria-label="Dashboard navigation"
-      className="flex-1 px-3.5 py-5 flex flex-col justify-between gap-8 overflow-y-auto"
+    <NavLink
+      to={to}
+      end={end}
+      aria-label={label}
+      title={label}
+      className={({ isActive }) =>
+        `group relative h-10 w-10 rounded-full flex items-center justify-center transition-all duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#dc2626]/50 ${
+          isActive
+            ? 'bg-gradient-to-b from-[#ef4444] to-[#dc2626] text-white shadow-[0_8px_18px_-5px_rgba(220,38,38,0.55)] scale-105'
+            : 'text-zinc-500 hover:bg-red-50 hover:text-[#dc2626]'
+        }`
+      }
     >
-      <div className="space-y-8">
-        <SidebarNavGroup
-          items={primaryItems}
-          collapsed={collapsed}
-          onNavigate={onNavigate}
-        />
-
-        <div className="pt-4 border-t border-white/12">
-          <SidebarNavGroup
-            items={utilityItems}
-            collapsed={collapsed}
-            onNavigate={onNavigate}
-          />
-        </div>
-      </div>
-
-      {/* Bottom Visual Logout Item */}
-      <div className="pt-2">
-        <button
-          type="button"
-          title={collapsed ? 'Logout' : undefined}
-          aria-label="Logout"
-          className={`w-full flex items-center rounded-full text-[13.5px] font-medium text-red-100/80 hover:bg-white/12 hover:text-white transition-all duration-200 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/60 ${
-            collapsed ? 'justify-center px-2.5 py-2.5' : 'gap-3 px-4 py-2.5'
-          }`}
-        >
-          <LogOut className="h-4 w-4 shrink-0" />
-          {!collapsed && <span>Logout</span>}
-        </button>
-      </div>
-    </nav>
+      <Icon className="h-[18px] w-[18px] stroke-[1.9]" />
+      <span
+        aria-hidden="true"
+        className="pointer-events-none absolute left-13 z-40 whitespace-nowrap rounded-lg bg-[#111827] px-2.5 py-1 text-[11px] font-medium text-white opacity-0 translate-x-[-4px] shadow-md transition-all duration-150 group-hover:opacity-100 group-hover:translate-x-0"
+      >
+        {label}
+      </span>
+    </NavLink>
   );
 }
 
-export function Sidebar({
-  mobileOpen,
-  onClose,
-  collapsed = false,
-  onToggleCollapse,
-}) {
+export function Sidebar({ mobileOpen, onClose }) {
   useEffect(() => {
     if (!mobileOpen) return undefined;
 
@@ -117,51 +58,83 @@ export function Sidebar({
     return () => window.removeEventListener('keydown', handleKeyDown);
   }, [mobileOpen, onClose]);
 
+  const groupOne = DASHBOARD_NAV_ITEMS.filter((item) =>
+    GROUP_ONE_ROUTES.has(item.to),
+  );
+  const groupTwo = DASHBOARD_NAV_ITEMS.filter((item) =>
+    GROUP_TWO_ROUTES.has(item.to),
+  );
+  const groupThree = DASHBOARD_NAV_ITEMS.filter((item) =>
+    GROUP_THREE_ROUTES.has(item.to),
+  );
+
   return (
     <>
-      {/* Desktop Crimson Rounded-Right Sidebar Cloning Reference Structure */}
+      {/* Desktop Floating Stacked Pill Rail Capsules (Cloning Reference Left Sidebar) */}
       <aside
-        className={`hidden lg:flex lg:flex-col lg:shrink-0 bg-gradient-to-b from-[#991b1b] via-[#881313] to-[#741111] text-white rounded-r-[24px] shadow-[8px_0_32px_-12px_rgba(127,29,29,0.28)] min-h-screen sticky top-0 h-screen transition-[width] duration-200 ease-out ${
-          collapsed ? 'lg:w-[78px]' : 'lg:w-[244px]'
-        }`}
+        aria-label="Workspace quick rail"
+        className="hidden lg:flex flex-col justify-between items-center w-[54px] shrink-0 sticky top-[92px] h-[calc(100vh-116px)] py-1"
       >
-        <div
-          className={`h-[68px] flex items-center border-b border-white/10 ${
-            collapsed ? 'justify-center px-2' : 'justify-between px-5'
-          }`}
-        >
-          <BrandLogo to="/dashboard" compact={collapsed} inverted />
-          {!collapsed && onToggleCollapse && (
-            <button
-              type="button"
-              onClick={onToggleCollapse}
-              aria-label="Collapse sidebar"
-              title="Collapse sidebar"
-              className="p-1.5 rounded-lg text-red-100/80 hover:bg-white/12 hover:text-white transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/60"
-            >
-              <Menu className="h-4.5 w-4.5" />
-            </button>
-          )}
+        <div className="flex flex-col items-center gap-3.5">
+          {/* Top Capsule: Core Workspace */}
+          <div className="bg-white rounded-full p-1.5 border border-red-100/80 shadow-[0_8px_24px_-12px_rgba(127,29,29,0.14)] flex flex-col items-center gap-1.5">
+            {groupOne.map((item) => (
+              <FloatingRailItem
+                key={item.to}
+                to={item.to}
+                label={item.label}
+                icon={item.icon}
+                end={item.to === '/dashboard'}
+              />
+            ))}
+          </div>
+
+          {/* Middle Capsule: Studio, Billing & Admin Switch */}
+          <div className="bg-white rounded-full p-1.5 border border-red-100/80 shadow-[0_8px_24px_-12px_rgba(127,29,29,0.14)] flex flex-col items-center gap-1.5">
+            {groupTwo.map((item) => (
+              <FloatingRailItem
+                key={item.to}
+                to={item.to}
+                label={item.label}
+                icon={item.icon}
+              />
+            ))}
+            <FloatingRailItem
+              to="/admin"
+              label="Super Admin"
+              icon={ShieldCheck}
+            />
+          </div>
         </div>
 
-        {collapsed && onToggleCollapse && (
-          <div className="px-3 pt-3 flex justify-center">
-            <button
-              type="button"
-              onClick={onToggleCollapse}
-              aria-label="Expand sidebar"
-              title="Expand sidebar"
-              className="w-full py-2 rounded-full flex items-center justify-center text-red-100/80 hover:bg-white/12 hover:text-white transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/60"
+        {/* Bottom Capsule: Settings & Visual Logout */}
+        <div className="bg-white rounded-full p-1.5 border border-red-100/80 shadow-[0_8px_24px_-12px_rgba(127,29,29,0.14)] flex flex-col items-center gap-1.5">
+          {groupThree.map((item) => (
+            <FloatingRailItem
+              key={item.to}
+              to={item.to}
+              label={item.label}
+              icon={item.icon}
+            />
+          ))}
+          <button
+            type="button"
+            aria-label="Logout"
+            title="Logout"
+            className="group relative h-10 w-10 rounded-full flex items-center justify-center text-zinc-500 hover:bg-red-50 hover:text-[#dc2626] transition-all duration-200 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#dc2626]/50"
+          >
+            <LogOut className="h-[18px] w-[18px] stroke-[1.9]" />
+            <span
+              aria-hidden="true"
+              className="pointer-events-none absolute left-13 z-40 whitespace-nowrap rounded-lg bg-[#111827] px-2.5 py-1 text-[11px] font-medium text-white opacity-0 translate-x-[-4px] shadow-md transition-all duration-150 group-hover:opacity-100 group-hover:translate-x-0"
             >
-              <PanelLeftOpen className="h-4 w-4" />
-            </button>
-          </div>
-        )}
-
-        <SidebarNav collapsed={collapsed} />
+              Logout
+            </span>
+          </button>
+        </div>
       </aside>
 
-      {/* Mobile & tablet slide-out drawer */}
+      {/* Mobile & Tablet Slide-Out Drawer */}
       {mobileOpen && (
         <div
           className="fixed inset-0 z-50 lg:hidden flex"
@@ -174,19 +147,63 @@ export function Sidebar({
             onClick={onClose}
             aria-hidden="true"
           />
-          <aside className="relative z-10 w-72 max-w-[82vw] bg-gradient-to-b from-[#991b1b] via-[#881313] to-[#741111] text-white rounded-r-[24px] shadow-2xl flex flex-col min-h-full animate-fade-in-up">
-            <div className="h-[68px] px-5 flex items-center justify-between border-b border-white/10">
-              <BrandLogo to="/dashboard" inverted />
+          <aside className="relative z-10 w-72 max-w-[82vw] bg-white text-[#111827] rounded-r-[28px] shadow-2xl border-r border-red-100 flex flex-col min-h-full animate-fade-in-up">
+            <div className="h-[72px] px-5 flex items-center justify-between border-b border-red-50">
+              <BrandLogo to="/dashboard" />
               <button
                 type="button"
                 onClick={onClose}
                 aria-label="Close sidebar"
-                className="p-1.5 rounded-lg text-red-100/85 hover:bg-white/12 hover:text-white transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/60"
+                className="h-9 w-9 rounded-full bg-[#fff5f5] text-[#dc2626] flex items-center justify-center hover:bg-red-100 transition-colors cursor-pointer"
               >
-                <X className="h-5 w-5" />
+                <X className="h-4.5 w-4.5" />
               </button>
             </div>
-            <SidebarNav onNavigate={onClose} />
+
+            <nav
+              aria-label="Mobile dashboard navigation"
+              className="flex-1 p-4 flex flex-col justify-between gap-6 overflow-y-auto"
+            >
+              <div className="space-y-1.5">
+                {DASHBOARD_NAV_ITEMS.map(({ label, to, icon: Icon }) => (
+                  <NavLink
+                    key={to}
+                    to={to}
+                    end={to === '/dashboard'}
+                    onClick={onClose}
+                    className={({ isActive }) =>
+                      `flex items-center gap-3 px-4 py-2.5 rounded-full text-sm font-medium transition-all ${
+                        isActive
+                          ? 'bg-gradient-to-r from-[#dc2626] to-[#ef4444] text-white font-semibold shadow-sm'
+                          : 'text-zinc-600 hover:bg-red-50 hover:text-[#dc2626]'
+                      }`
+                    }
+                  >
+                    <Icon className="h-4 w-4 shrink-0" />
+                    <span>{label}</span>
+                  </NavLink>
+                ))}
+              </div>
+
+              <div className="pt-4 border-t border-red-50 space-y-2">
+                <NavLink
+                  to="/admin"
+                  onClick={onClose}
+                  className="flex items-center gap-3 px-4 py-2.5 rounded-full text-sm font-medium text-zinc-600 hover:bg-red-50 hover:text-[#dc2626] transition-colors"
+                >
+                  <ShieldCheck className="h-4 w-4 shrink-0" />
+                  <span>Super Admin</span>
+                </NavLink>
+                <button
+                  type="button"
+                  onClick={onClose}
+                  className="w-full flex items-center gap-3 px-4 py-2.5 rounded-full text-sm font-medium text-[#b91c1c] hover:bg-red-50 transition-colors cursor-pointer"
+                >
+                  <LogOut className="h-4 w-4 shrink-0" />
+                  <span>Logout</span>
+                </button>
+              </div>
+            </nav>
           </aside>
         </div>
       )}

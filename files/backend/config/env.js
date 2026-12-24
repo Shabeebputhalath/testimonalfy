@@ -18,14 +18,14 @@ const vercelUrl =
   process.env.VERCEL_PROJECT_PRODUCTION_URL || process.env.VERCEL_URL;
 const defaultWidgetBaseUrl = vercelUrl
   ? `https://${vercelUrl}`
-  : 'http://localhost:5000';
+  : 'http://localhost:4000';
 
 const env = {
   nodeEnv: process.env.NODE_ENV || 'development',
-  port: Number(process.env.PORT) || 5000,
+  port: Number(process.env.PORT) || 4000,
   mongoUri: process.env.MONGODB_URI || '',
   jwtSecret: process.env.JWT_SECRET || '',
-  clientUrl: process.env.CLIENT_URL || 'http://localhost:5173',
+  clientUrl: process.env.CLIENT_URL || 'http://localhost:5174',
   widgetBaseUrl: (process.env.WIDGET_BASE_URL || defaultWidgetBaseUrl).replace(
     /\/$/,
     ''

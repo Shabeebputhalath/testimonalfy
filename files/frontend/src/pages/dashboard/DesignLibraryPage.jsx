@@ -1,199 +1,140 @@
-import { ArrowUpRight, FolderKanban, Sparkles } from 'lucide-react';
+import {
+  ArrowUpRight,
+  Eye,
+  FolderKanban,
+  LayoutGrid,
+  List,
+  Search,
+  Sparkles,
+  X,
+} from 'lucide-react';
 import { useMemo, useState } from 'react';
 import { useNavigate, useOutletContext } from 'react-router-dom';
-import {
-  StarRow,
-  TestimonialCardPreview,
-} from '../../components/marketing/TestimonialCardPreview';
 import { Badge, Button } from '../../components/ui';
-import { INITIAL_PROJECTS } from '../../data/dashboardData';
+import { DashboardPageHeader } from '../../components/navigation/DashboardPageHeader';
+import { WidgetDesignPreview } from '../../components/widgets/WidgetDesignPreview';
 import {
-  DESIGN_LIBRARY_ITEMS,
-  SAMPLE_TESTIMONIALS,
-} from '../../data/marketingData';
-
-function MiniDesignAnatomy({ layoutType, sample, secondSample }) {
-  if (layoutType === 'dark') {
-    return (
-      <TestimonialCardPreview
-        item={sample}
-        variant="dark"
-        className="!p-4 !shadow-none"
-      />
-    );
-  }
-
-  if (layoutType === 'carousel') {
-    return (
-      <TestimonialCardPreview
-        item={sample}
-        variant="carousel"
-        className="!p-4 !shadow-none"
-      />
-    );
-  }
-
-  if (layoutType === 'grid') {
-    return (
-      <div className="grid grid-cols-2 gap-2.5">
-        {[sample, secondSample].map((entry) => (
-          <div
-            key={entry.id}
-            className="rounded-xl bg-white border border-red-100 p-3 space-y-1.5"
-          >
-            <StarRow rating={entry.rating} size="xs" />
-            <p className="text-[11px] text-zinc-600 line-clamp-2 leading-snug">
-              &ldquo;{entry.quote}&rdquo;
-            </p>
-            <div className="text-[10px] font-semibold text-[#111827] truncate">
-              {entry.name}
-            </div>
-          </div>
-        ))}
-      </div>
-    );
-  }
-
-  if (layoutType === 'wall') {
-    return (
-      <div className="space-y-2">
-        <div className="rounded-xl bg-white border-l-2 border-[#dc2626] p-3 space-y-1">
-          <StarRow rating={sample.rating} size="xs" />
-          <p className="text-[11px] text-zinc-700 line-clamp-2 leading-snug">
-            &ldquo;{sample.quote}&rdquo;
-          </p>
-          <div className="text-[10px] font-semibold text-[#991b1b]">
-            {sample.name} · {sample.company}
-          </div>
-        </div>
-        <div className="rounded-xl bg-white border border-red-100 px-3 py-2 flex items-center justify-between">
-          <span className="text-[10px] font-medium text-zinc-600 truncate">
-            {secondSample.name} · {secondSample.company}
-          </span>
-          <StarRow rating={5} size="xs" />
-        </div>
-      </div>
-    );
-  }
-
-  if (layoutType === 'strip') {
-    return (
-      <div className="rounded-xl bg-white border border-red-100 p-3.5 flex items-center justify-between gap-3">
-        <div className="min-w-0 space-y-1">
-          <div className="flex items-center gap-2">
-            <StarRow rating={5} size="xs" />
-            <span className="text-[10px] font-semibold text-[#dc2626]">
-              4.9 / 5.0
-            </span>
-          </div>
-          <p className="text-[11px] text-zinc-600 truncate">
-            &ldquo;{sample.quote}&rdquo;
-          </p>
-          <p className="text-[10px] font-semibold text-[#111827]">
-            {sample.name} — {sample.company}
-          </p>
-        </div>
-        <span className="h-8 w-8 rounded-full bg-[#dc2626] text-white text-[10px] font-bold flex items-center justify-center shrink-0">
-          {sample.initials}
-        </span>
-      </div>
-    );
-  }
-
-  return (
-    <TestimonialCardPreview
-      item={sample}
-      variant="minimal"
-      className="!p-4 !shadow-none"
-    />
-  );
-}
+  DESIGN_CATALOG,
+  getCustomerWorkspaceData,
+} from '../../data/dashboardData';
 
 export function DesignLibraryPage() {
   const outletContext = useOutletContext() || {};
-  const searchQuery = (outletContext.searchQuery || '').trim().toLowerCase();
-  const [tierFilter, setTierFilter] = useState('All');
-  const [selectedProjectId, setSelectedProjectId] = useState(
-    INITIAL_PROJECTS[0].id,
-  );
+  const globalSearch = (outletContext.searchQuery || '').trim().toLowerCase();
+  const workspace = useMemo(() => getCustomerWorkspaceData(), []);
   const navigate = useNavigate();
 
-  const activeProject =
-    INITIAL_PROJECTS.find((p) => p.id === selectedProjectId) ||
-    INITIAL_PROJECTS[0];
+  const [localSearch, setLocalSearch] = useState('');
+  const [tierFilter, setTierFilter] = useState('All');
+  const [categoryFilter, setCategoryFilter] = useState('All');
+  const [sortBy, setSortBy] = useState('featured');
+  const [viewMode, setViewMode] = useState('grid');
+  const [selectedProjectId, setSelectedProjectId] = useState(
+    workspace.projects[0]?.id || '',
+  );
+  const [detailDesign, setDetailDesign] = useState(null);
 
-  const visibleDesigns = useMemo(() => {
-    return DESIGN_LIBRARY_ITEMS.filter((item) => {
+  const searchQuery = (localSearch || globalSearch).trim().toLowerCase();
+  const activeProject =
+    workspace.projects.find((p) => p.id === selectedProjectId) ||
+    workspace.projects[0];
+
+  const categories = useMemo(
+    () => ['All', ...new Set(DESIGN_CATALOG.map((d) => d.category))],
+    [],
+  );
+
+  const filteredDesigns = useMemo(() => {
+    const list = DESIGN_CATALOG.filter((item) => {
       const matchesTier =
         tierFilter === 'All' ||
-        item.tier.toLowerCase() === tierFilter.toLowerCase();
+        (tierFilter === 'Featured'
+          ? item.featured
+          : item.tier.toLowerCase() === tierFilter.toLowerCase());
+      const matchesCat =
+        categoryFilter === 'All' || item.category === categoryFilter;
       const matchesSearch =
         !searchQuery ||
         item.name.toLowerCase().includes(searchQuery) ||
         item.category.toLowerCase().includes(searchQuery) ||
         item.description.toLowerCase().includes(searchQuery);
-      return matchesTier && matchesSearch;
+      return matchesTier && matchesCat && matchesSearch;
     });
-  }, [tierFilter, searchQuery]);
+
+    if (sortBy === 'name') {
+      return [...list].sort((a, b) => a.name.localeCompare(b.name));
+    }
+    if (sortBy === 'free') {
+      return [...list].sort((a, b) =>
+        a.tier === b.tier ? 0 : a.tier === 'Free' ? -1 : 1,
+      );
+    }
+    if (sortBy === 'pro') {
+      return [...list].sort((a, b) =>
+        a.tier === b.tier ? 0 : a.tier === 'Pro' ? -1 : 1,
+      );
+    }
+    return [...list].sort((a, b) => a.popularityRank - b.popularityRank);
+  }, [tierFilter, categoryFilter, searchQuery, sortBy]);
+
+  const freeCount = DESIGN_CATALOG.filter((d) => d.tier === 'Free').length;
+  const proCount = DESIGN_CATALOG.filter((d) => d.tier === 'Pro').length;
+  const featuredCount = DESIGN_CATALOG.filter((d) => d.featured).length;
+
+  function handleUseDesign(design) {
+    navigate(
+      `/dashboard/widgets?design=${design.id}&project=${activeProject?.id || ''}`,
+    );
+  }
 
   return (
     <div className="space-y-6 animate-fade-in-up">
-      {/* Header + Tier Filters */}
-      <div className="flex flex-wrap items-center justify-between gap-4">
-        <div>
-          <h1 className="font-[family-name:var(--font-display)] text-2xl sm:text-[26px] font-bold tracking-tight text-[#111827]">
-            Design Library
-          </h1>
-          <p className="text-xs sm:text-sm text-zinc-500 mt-0.5">
-            Choose a testimonial widget design for your website project, then
-            customize colors and publish with one embed snippet.
-          </p>
-        </div>
+      {/* Header */}
+      <DashboardPageHeader
+        titlePrimary="Design"
+        titleSecondary="Library"
+        subtitle="Browse 10 distinct testimonial widget layouts, select your target website project, and open directly in Widget Studio."
+        actions={
+          <>
+            <span className="inline-flex items-center gap-1.5 h-10 px-4 rounded-full bg-white border border-red-100/80 text-xs font-medium text-zinc-600 shadow-2xs">
+              <span>{DESIGN_CATALOG.length} Total Designs</span>
+            </span>
+            <span className="inline-flex items-center gap-1.5 h-10 px-4 rounded-full bg-gradient-to-r from-[#dc2626] to-[#ef4444] text-white text-xs font-semibold shadow-xs">
+              <Sparkles className="h-3.5 w-3.5" />
+              <span>
+                {featuredCount} Featured &middot; {freeCount} Free / {proCount} Pro
+              </span>
+            </span>
+          </>
+        }
+      />
 
-        <div className="inline-flex items-center rounded-xl bg-white border border-red-100 p-1 gap-1">
-          {['All', 'Free', 'Pro'].map((tier) => (
-            <button
-              key={tier}
-              type="button"
-              onClick={() => setTierFilter(tier)}
-              className={`px-3.5 py-1.5 rounded-lg text-xs font-semibold transition-colors cursor-pointer ${
-                tierFilter === tier
-                  ? 'bg-[#dc2626] text-white shadow-xs'
-                  : 'text-zinc-500 hover:text-[#dc2626]'
-              }`}
-            >
-              {tier}
-            </button>
-          ))}
-        </div>
-      </div>
-
-      {/* Testimonalfy Project Target Bar */}
-      <div className="rounded-2xl bg-white border border-red-100/80 p-4 sm:px-5 flex flex-wrap items-center justify-between gap-4 shadow-[0_8px_24px_-16px_rgba(220,38,38,0.12)]">
+      {/* Target Website Project Selector */}
+      <div className="rounded-[24px] bg-white border border-red-100/75 p-4 sm:px-5 flex flex-wrap items-center justify-between gap-4 shadow-[0_8px_28px_-14px_rgba(17,24,39,0.08)]">
         <div className="flex items-center gap-3">
-          <span className="h-9 w-9 rounded-xl bg-[#991b1b] text-white flex items-center justify-center shrink-0">
-            <FolderKanban className="h-4 w-4" />
+          <span className="h-10 w-10 rounded-xl bg-[#fff1f2] border border-red-100 text-[#dc2626] flex items-center justify-center shrink-0">
+            <FolderKanban className="h-4.5 w-4.5" />
           </span>
           <div>
             <p className="text-xs font-semibold text-[#111827]">
-              Applying design to website project
+              Selected Project for Widget Studio
             </p>
             <p className="text-[11px] text-zinc-400">
-              Domain: {activeProject.domain} · Key: {activeProject.publicKey}
+              {activeProject?.domain} &middot; Key: {activeProject?.publicKey}
             </p>
           </div>
         </div>
 
         <div className="flex flex-wrap items-center gap-1.5">
-          {INITIAL_PROJECTS.map((project) => (
+          {workspace.projects.map((project) => (
             <button
               key={project.id}
               type="button"
               onClick={() => setSelectedProjectId(project.id)}
-              className={`px-3 py-1.5 rounded-full text-xs font-medium transition-all cursor-pointer ${
+              className={`px-3.5 py-1.5 rounded-full text-xs font-medium transition-all cursor-pointer ${
                 selectedProjectId === project.id
-                  ? 'bg-[#fef2f2] text-[#991b1b] border border-red-200 font-semibold'
-                  : 'bg-white text-zinc-500 border border-transparent hover:bg-red-50/50 hover:text-[#dc2626]'
+                  ? 'bg-gradient-to-r from-[#dc2626] to-[#ef4444] text-white font-semibold shadow-xs'
+                  : 'bg-[#fcf8f8] text-zinc-500 border border-red-100/70 hover:text-[#dc2626]'
               }`}
             >
               {project.name}
@@ -202,76 +143,289 @@ export function DesignLibraryPage() {
         </div>
       </div>
 
-      {/* Curated Widget Design Cards Grid */}
-      <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-5">
-        {visibleDesigns.map((design, idx) => {
-          const sample = SAMPLE_TESTIMONIALS[idx % SAMPLE_TESTIMONIALS.length];
-          const secondSample =
-            SAMPLE_TESTIMONIALS[(idx + 1) % SAMPLE_TESTIMONIALS.length];
-          return (
-            <div
-              key={design.id}
-              style={{ animationDelay: `${40 + idx * 60}ms` }}
-              className="group rounded-2xl bg-white border border-red-100/80 p-5 shadow-[0_8px_28px_-16px_rgba(220,38,38,0.14)] hover:-translate-y-1 hover:border-red-200 hover:shadow-[0_20px_42px_-16px_rgba(220,38,38,0.22)] transition-all duration-300 flex flex-col justify-between gap-4 animate-hero-card"
+      {/* Controls Bar: Tier Tabs + Category + Search + Sort + Grid/List */}
+      <div className="rounded-[22px] bg-white border border-red-100/75 p-4 flex flex-wrap items-center justify-between gap-3 shadow-[0_6px_22px_-12px_rgba(17,24,39,0.06)]">
+        <div className="inline-flex flex-wrap items-center rounded-full bg-[#f7f4f4] p-1 gap-1">
+          {['All', 'Featured', 'Free', 'Pro'].map((tier) => (
+            <button
+              key={tier}
+              type="button"
+              onClick={() => setTierFilter(tier)}
+              className={`px-3.5 py-1.5 rounded-full text-xs font-semibold transition-all cursor-pointer ${
+                tierFilter === tier
+                  ? 'bg-gradient-to-r from-[#dc2626] to-[#ef4444] text-white shadow-xs'
+                  : 'text-zinc-500 hover:text-[#dc2626]'
+              }`}
             >
-              <div className="space-y-3">
-                <div className="flex items-center justify-between gap-2">
-                  <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#991b1b]">
-                    <Sparkles className="h-3.5 w-3.5 text-[#dc2626]" />
-                    <span>
-                      0{idx + 1} · {design.category}
-                    </span>
+              {tier}
+            </button>
+          ))}
+        </div>
+
+        <div className="flex flex-wrap items-center gap-2.5 flex-1 justify-end">
+          <div className="relative w-full sm:w-56">
+            <Search
+              aria-hidden="true"
+              className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-zinc-400"
+            />
+            <input
+              type="search"
+              value={localSearch}
+              onChange={(e) => setLocalSearch(e.target.value)}
+              placeholder="Search layouts..."
+              aria-label="Search designs"
+              className="w-full h-9 pl-8 pr-3 rounded-xl bg-[#fff7f7] border border-red-100 text-xs focus:outline-none focus:bg-white focus:border-red-300"
+            />
+          </div>
+
+          <select
+            value={categoryFilter}
+            onChange={(e) => setCategoryFilter(e.target.value)}
+            aria-label="Filter by layout category"
+            className="h-9 px-3 rounded-xl border border-red-100 bg-white text-xs font-semibold text-[#111827] cursor-pointer flex-1 sm:flex-none min-w-[130px]"
+          >
+            {categories.map((cat) => (
+              <option key={cat} value={cat}>
+                {cat === 'All' ? 'All Categories' : cat}
+              </option>
+            ))}
+          </select>
+
+          <select
+            value={sortBy}
+            onChange={(e) => setSortBy(e.target.value)}
+            aria-label="Sort designs"
+            className="h-9 px-3 rounded-xl border border-red-100 bg-white text-xs font-semibold text-[#111827] cursor-pointer flex-1 sm:flex-none min-w-[130px]"
+          >
+            <option value="featured">Sort: Popular</option>
+            <option value="name">Sort: Name (A-Z)</option>
+            <option value="free">Sort: Free First</option>
+            <option value="pro">Sort: Pro First</option>
+          </select>
+
+          <div className="inline-flex rounded-xl bg-[#fff7f7] border border-red-100 p-1">
+            <button
+              type="button"
+              onClick={() => setViewMode('grid')}
+              aria-label="Grid view"
+              className={`p-1.5 rounded-lg cursor-pointer ${
+                viewMode === 'grid'
+                  ? 'bg-[#dc2626] text-white'
+                  : 'text-zinc-500'
+              }`}
+            >
+              <LayoutGrid className="h-3.5 w-3.5" />
+            </button>
+            <button
+              type="button"
+              onClick={() => setViewMode('list')}
+              aria-label="List view"
+              className={`p-1.5 rounded-lg cursor-pointer ${
+                viewMode === 'list'
+                  ? 'bg-[#dc2626] text-white'
+                  : 'text-zinc-500'
+              }`}
+            >
+              <List className="h-3.5 w-3.5" />
+            </button>
+          </div>
+        </div>
+      </div>
+
+      {/* 10 Distinct Widget Layouts Showcase */}
+      <div
+        className={
+          viewMode === 'grid'
+            ? 'grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-5'
+            : 'space-y-4'
+        }
+      >
+        {filteredDesigns.map((design, idx) => (
+          <div
+            key={design.id}
+            style={{ animationDelay: `${30 + idx * 45}ms` }}
+            className={`group rounded-2xl bg-white border border-red-100/80 p-5 shadow-[0_8px_28px_-16px_rgba(220,38,38,0.14)] hover:-translate-y-1 hover:border-red-200 transition-all duration-300 animate-hero-card ${
+              viewMode === 'list'
+                ? 'flex flex-col lg:flex-row lg:items-center justify-between gap-6'
+                : 'flex flex-col justify-between gap-4'
+            }`}
+          >
+            <div
+              className={`space-y-3 ${
+                viewMode === 'list' ? 'lg:w-1/2' : 'w-full'
+              }`}
+            >
+              <div className="flex items-center justify-between gap-2">
+                <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#991b1b]">
+                  <Sparkles className="h-3.5 w-3.5 text-[#dc2626]" />
+                  <span>
+                    {String(design.popularityRank).padStart(2, '0')} ·{' '}
+                    {design.category}
                   </span>
+                </span>
+                <div className="flex items-center gap-1.5">
+                  {design.featured && <Badge variant="brand">Featured</Badge>}
                   <Badge variant={design.tier === 'Pro' ? 'brand' : 'neutral'}>
                     {design.tier}
                   </Badge>
                 </div>
-
-                <div>
-                  <h2 className="font-[family-name:var(--font-display)] text-lg font-semibold text-[#111827]">
-                    {design.name}
-                  </h2>
-                  <p className="text-xs text-zinc-500 mt-1 leading-relaxed">
-                    {design.description}
-                  </p>
-                </div>
-
-                {/* Live Layout Preview Frame */}
-                <div className="rounded-xl bg-[#fff7f7] border border-red-100/70 p-3 min-h-[168px] flex flex-col justify-center">
-                  <MiniDesignAnatomy
-                    layoutType={design.layoutType}
-                    sample={sample}
-                    secondSample={secondSample}
-                  />
-                </div>
               </div>
 
-              <div className="pt-2 border-t border-red-50 flex items-center justify-between gap-2">
-                <span className="text-[11px] font-medium text-zinc-400">
-                  1-line script embed
-                </span>
+              <div>
+                <h2 className="font-[family-name:var(--font-display)] text-lg font-semibold text-[#111827]">
+                  {design.name}
+                </h2>
+                <p className="text-xs text-zinc-500 mt-1 leading-relaxed">
+                  {design.description}
+                </p>
+              </div>
+
+              {viewMode === 'grid' && (
+                <div className="rounded-xl bg-[#fff7f7] border border-red-100/70 p-3 min-h-[178px] flex flex-col justify-center">
+                  <WidgetDesignPreview
+                    designId={design.id}
+                    testimonials={workspace.testimonials}
+                    config={{
+                      theme:
+                        design.id === 'dark-contrast-cards' ? 'dark' : 'light',
+                      accentColor: design.accentHex,
+                      visibleCount: 2,
+                    }}
+                    compact
+                  />
+                </div>
+              )}
+            </div>
+
+            {viewMode === 'list' && (
+              <div className="lg:w-1/2 rounded-xl bg-[#fff7f7] border border-red-100/70 p-3">
+                <WidgetDesignPreview
+                  designId={design.id}
+                  testimonials={workspace.testimonials}
+                  config={{
+                    theme:
+                      design.id === 'dark-contrast-cards' ? 'dark' : 'light',
+                    accentColor: design.accentHex,
+                    visibleCount: 2,
+                  }}
+                  compact
+                />
+              </div>
+            )}
+
+            <div
+              className={`${
+                viewMode === 'list'
+                  ? 'lg:w-auto flex flex-col gap-2 shrink-0'
+                  : 'pt-2 border-t border-red-50 flex items-center justify-between gap-2'
+              }`}
+            >
+              <Button
+                size="sm"
+                variant="ghost"
+                onClick={() => setDetailDesign(design)}
+                className="rounded-xl text-zinc-600 hover:text-[#dc2626]"
+              >
+                <Eye className="h-3.5 w-3.5" />
+                View Details
+              </Button>
+              <Button
+                size="sm"
+                variant="secondary"
+                onClick={() => handleUseDesign(design)}
+                className="rounded-xl border-red-200 text-[#991b1b] hover:bg-[#dc2626] hover:text-white hover:border-[#dc2626]"
+              >
+                Use Design
+                <ArrowUpRight className="h-3.5 w-3.5" />
+              </Button>
+            </div>
+          </div>
+        ))}
+      </div>
+
+      {filteredDesigns.length === 0 && (
+        <div className="rounded-2xl bg-white border border-red-100/80 py-12 text-center text-sm text-zinc-400">
+          No designs match your active filters.
+        </div>
+      )}
+
+      {/* Design Details Modal */}
+      {detailDesign && (
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-label={detailDesign.name}
+          className="fixed inset-0 z-50 bg-black/45 backdrop-blur-xs flex items-center justify-center p-4"
+          onClick={() => setDetailDesign(null)}
+        >
+          <div
+            className="w-full max-w-2xl rounded-2xl bg-white border border-red-100 shadow-2xl overflow-hidden animate-fade-in-up"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="px-6 py-4 border-b border-red-50 flex items-center justify-between gap-4">
+              <div className="flex items-center gap-2.5">
+                <h3 className="font-[family-name:var(--font-display)] text-lg font-bold text-[#111827]">
+                  {detailDesign.name}
+                </h3>
+                <Badge
+                  variant={detailDesign.tier === 'Pro' ? 'brand' : 'neutral'}
+                >
+                  {detailDesign.tier}
+                </Badge>
+              </div>
+              <button
+                type="button"
+                onClick={() => setDetailDesign(null)}
+                aria-label="Close modal"
+                className="p-1.5 rounded-lg text-zinc-400 hover:bg-red-50 hover:text-[#dc2626] cursor-pointer"
+              >
+                <X className="h-4 w-4" />
+              </button>
+            </div>
+
+            <div className="p-6 space-y-4">
+              <p className="text-sm text-zinc-600">{detailDesign.description}</p>
+              <div className="rounded-xl bg-[#fff7f7] border border-red-100 p-5">
+                <WidgetDesignPreview
+                  designId={detailDesign.id}
+                  testimonials={workspace.testimonials}
+                  config={{
+                    theme:
+                      detailDesign.id === 'dark-contrast-cards'
+                        ? 'dark'
+                        : 'light',
+                    accentColor: detailDesign.accentHex,
+                    visibleCount: 3,
+                  }}
+                />
+              </div>
+              <p className="text-xs text-zinc-500">
+                <strong>Layout Specs:</strong> {detailDesign.specs}
+              </p>
+            </div>
+
+            <div className="px-6 py-3.5 bg-[#fffafa] border-t border-red-50 flex flex-wrap items-center justify-between gap-3">
+              <span className="text-xs text-zinc-500">
+                Target Project: <strong>{activeProject?.name}</strong>
+              </span>
+              <div className="flex items-center gap-2">
                 <Button
                   size="sm"
-                  variant="secondary"
-                  onClick={() =>
-                    navigate(
-                      `/dashboard/widgets?design=${design.id}&project=${activeProject.id}`,
-                    )
-                  }
-                  className="rounded-xl border-red-200 text-[#991b1b] hover:bg-[#dc2626] hover:text-white hover:border-[#dc2626]"
+                  variant="ghost"
+                  onClick={() => setDetailDesign(null)}
                 >
-                  Use for {activeProject.name}
+                  Close
+                </Button>
+                <Button
+                  size="sm"
+                  onClick={() => handleUseDesign(detailDesign)}
+                >
+                  Customize in Studio
                   <ArrowUpRight className="h-3.5 w-3.5" />
                 </Button>
               </div>
             </div>
-          );
-        })}
-      </div>
-
-      {visibleDesigns.length === 0 && (
-        <div className="rounded-2xl bg-white border border-red-100/80 py-12 text-center text-sm text-zinc-400">
-          No designs match &ldquo;{searchQuery}&rdquo;.
+          </div>
         </div>
       )}
     </div>

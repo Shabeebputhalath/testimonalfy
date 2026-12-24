@@ -1,4 +1,4 @@
-import { ArrowRight, Minus, Plus } from 'lucide-react';
+import { ArrowRight, ChevronDown, HelpCircle } from 'lucide-react';
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { FAQ_ITEMS } from '../../data/marketingData';
@@ -12,21 +12,34 @@ export function FAQ() {
 
   return (
     <section id="faq" className="py-16 sm:py-24 min-h-[640px] bg-white">
-      <div className="w-full max-w-[1320px] mx-auto px-5 sm:px-8 lg:px-12 space-y-14">
-        <div className="max-w-4xl mx-auto space-y-10">
-          {/* Centered Header Matching Reference Image */}
-          <div className="text-center space-y-3 animate-fade-in-up">
-            <div className="inline-flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-[0.14em] text-[#dc2626]">
-              <span className="h-1.5 w-1.5 rounded-full bg-[#ef4444]" />
-              <span>FAQ</span>
+      <div className="w-full max-w-[1320px] mx-auto px-5 sm:px-8 lg:px-12 space-y-16 sm:space-y-20">
+        {/* Asymmetric Two-Column Split Matching Reference Layout in Red & White */}
+        <div className="grid grid-cols-1 lg:grid-cols-[0.9fr_1.15fr] items-center gap-10 lg:gap-16">
+          {/* Left Column: Eyebrow Pill + Two-Tone Heading + Short Supporting Copy */}
+          <div className="space-y-5 animate-fade-in-up max-w-lg">
+            <div className="inline-flex items-center gap-2 rounded-full bg-[#fff5f5] border border-red-100/90 px-3.5 py-1.5 text-xs font-medium text-[#dc2626] shadow-2xs">
+              <span className="h-4 w-4 rounded-md bg-[#dc2626] text-white inline-flex items-center justify-center shrink-0">
+                <HelpCircle className="h-2.5 w-2.5" />
+              </span>
+              <span>Frequently asked questions</span>
             </div>
-            <h2 className="font-[family-name:var(--font-display)] text-3xl sm:text-4xl lg:text-[2.65rem] font-semibold tracking-[-0.03em] text-[#111827] leading-[1.14]">
-              Learn More About Testimonalfy
+
+            <h2 className="font-[family-name:var(--font-display)] text-4xl sm:text-5xl lg:text-[3.1rem] xl:text-[3.35rem] font-semibold tracking-[-0.03em] text-[#111827] leading-[1.08]">
+              <span className="block">Frequently asked</span>
+              <span className="block bg-gradient-to-r from-[#dc2626] via-[#ef4444] to-[#b91c1c] bg-clip-text text-transparent">
+                questions
+              </span>
             </h2>
+
+            <p className="text-sm sm:text-[15px] text-zinc-500 leading-relaxed max-w-md">
+              Everything you need to know about picking testimonial designs,
+              organizing customer reviews, and embedding Testimonalfy cleanly on
+              your website.
+            </p>
           </div>
 
-          {/* Stacked Pill Accordion Items Matching Reference Image */}
-          <div className="space-y-3">
+          {/* Right Column: Soft Rounded Accordion Cards with Rotating Crimson Chevron Circles */}
+          <div className="space-y-3.5">
             {FAQ_ITEMS.map((item, idx) => {
               const isOpen = openId === item.id;
               return (
@@ -35,36 +48,36 @@ export function FAQ() {
                   style={{ animationDelay: `${60 + idx * 55}ms` }}
                   className={`rounded-2xl border transition-all duration-300 animate-hero-card ${
                     isOpen
-                      ? 'bg-[#fafafa] border-red-100 shadow-[0_14px_34px_-18px_rgba(220,38,38,0.18)]'
-                      : 'bg-gradient-to-r from-[#fff5f5] to-[#fef2f2]/80 border-red-100/80 hover:border-red-200 hover:bg-[#fef2f2]'
+                      ? 'bg-[#fffafa] border-red-200/90 shadow-[0_16px_36px_-20px_rgba(220,38,38,0.22)]'
+                      : 'bg-[#fcf7f8] border-red-100/80 hover:border-red-200 hover:bg-[#fff5f5]'
                   }`}
                 >
                   <button
                     type="button"
                     onClick={() => toggleItem(item.id)}
                     aria-expanded={isOpen}
-                    className="w-full px-5 sm:px-6 py-4 text-left flex items-center justify-between gap-4 cursor-pointer"
+                    className="w-full px-5 sm:px-6 py-4.5 text-left flex items-center justify-between gap-4 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#dc2626]/35 rounded-2xl"
                   >
-                    <span className="font-[family-name:var(--font-display)] text-sm sm:text-[15px] font-medium text-[#111827]">
+                    <span className="font-[family-name:var(--font-display)] text-sm sm:text-base font-semibold text-[#111827]">
                       {item.question}
                     </span>
 
                     <span
-                      className={`h-8 w-8 rounded-full flex items-center justify-center shrink-0 transition-all duration-300 ${
+                      className={`h-8 w-8 sm:h-9 sm:w-9 rounded-full flex items-center justify-center shrink-0 transition-all duration-300 ${
                         isOpen
-                          ? 'bg-[#ef4444] text-white shadow-[0_6px_16px_-4px_rgba(239,68,68,0.55)] rotate-0'
-                          : 'bg-white text-[#111827] border border-red-100 shadow-xs hover:scale-105'
+                          ? 'bg-gradient-to-b from-[#ef4444] to-[#dc2626] text-white shadow-[0_8px_18px_-4px_rgba(220,38,38,0.55)]'
+                          : 'bg-[#ef4444]/90 text-white shadow-[0_6px_14px_-4px_rgba(220,38,38,0.35)] hover:bg-[#dc2626] hover:scale-105'
                       }`}
                     >
-                      {isOpen ? (
-                        <Minus className="h-3.5 w-3.5 stroke-[2.4]" />
-                      ) : (
-                        <Plus className="h-3.5 w-3.5 stroke-[2.2]" />
-                      )}
+                      <ChevronDown
+                        className={`h-4 w-4 stroke-[2.4] transition-transform duration-300 ${
+                          isOpen ? 'rotate-180' : 'rotate-0'
+                        }`}
+                      />
                     </span>
                   </button>
 
-                  {/* Smooth CSS Grid-Row Height Transition */}
+                  {/* Smooth CSS Grid-Row Collapse */}
                   <div
                     className={`grid transition-all duration-300 ease-out ${
                       isOpen
@@ -73,7 +86,7 @@ export function FAQ() {
                     }`}
                   >
                     <div className="overflow-hidden">
-                      <div className="px-5 sm:px-6 pb-5 pt-0.5 text-xs sm:text-sm text-[#4b5563] leading-relaxed">
+                      <div className="px-5 sm:px-6 pb-5 pt-0.5 text-xs sm:text-[14px] text-zinc-500 leading-relaxed">
                         {item.answer}
                       </div>
                     </div>

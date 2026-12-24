@@ -29,6 +29,7 @@ export function AdminLayout() {
           onOpenMobileSidebar={() => setMobileSidebarOpen(true)}
           searchQuery={searchQuery}
           onSearchChange={setSearchQuery}
+          surfaceMode={surfaceMode}
         />
 
         <main className="flex-1 px-4 pb-8 pt-2 sm:px-6 lg:px-8 max-w-[1360px] w-full mx-auto">

@@ -69,10 +69,10 @@ export const DASHBOARD_NAV_ITEMS = [
 
 export const PLACEHOLDER_USER = {
   name: 'Ananya Sharma',
-  email: 'ananya@testimonalfy.app',
+  email: 'ananya@acmecloud.io',
   initials: 'AS',
   role: 'Workspace Owner',
-  planLabel: 'Pro Trial',
+  planLabel: 'Pro Plan',
 };
 
 export function getDashboardPageMeta(pathname) {

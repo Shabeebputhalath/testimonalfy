@@ -278,7 +278,7 @@ export function AdminSidebar({
             </div>
             <AdminSidebarNav
               onNavigate={onClose}
-              cutoutHex="#ffffff"
+              cutoutHex={cutoutHex}
               surfaceMode={surfaceMode}
               onToggleSurface={onToggleSurface}
             />

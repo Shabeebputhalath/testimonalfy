@@ -90,3 +90,41 @@
 .animate-float-slow {
   animation: floatSlow 5.5s ease-in-out infinite;
 }
+
+@keyframes barGrowUp {
+  from {
+    opacity: 0.35;
+    transform: scaleY(0.25);
+  }
+  to {
+    opacity: 1;
+    transform: scaleY(1);
+  }
+}
+
+.animate-bar-grow {
+  transform-origin: bottom center;
+  animation: barGrowUp 0.7s cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+.bg-stripes-rose {
+  background-color: #fde8e8;
+  background-image: repeating-linear-gradient(
+    -45deg,
+    rgba(220, 38, 38, 0.14),
+    rgba(220, 38, 38, 0.14) 5px,
+    rgba(255, 255, 255, 0.45) 5px,
+    rgba(255, 255, 255, 0.45) 10px
+  );
+}
+
+.bg-stripes-crimson {
+  background-color: #dc2626;
+  background-image: repeating-linear-gradient(
+    -45deg,
+    rgba(153, 27, 27, 0.35),
+    rgba(153, 27, 27, 0.35) 5px,
+    rgba(248, 113, 113, 0.25) 5px,
+    rgba(248, 113, 113, 0.25) 10px
+  );
+}

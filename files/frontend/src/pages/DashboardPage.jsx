@@ -1,565 +1,610 @@
 import {
-  Blocks,
+  ArrowDownLeft,
+  ArrowUpRight,
+  BarChart3,
+  Calendar,
   ChevronDown,
-  Eye,
-  MessageSquareQuote,
+  Layers,
   Plus,
-  Star,
-  TrendingUp,
-  X,
+  Sparkles,
+  Wifi,
 } from 'lucide-react';
 import { useMemo, useState } from 'react';
-import { useOutletContext } from 'react-router-dom';
-import { Button } from '../components/ui';
+import { Link, useOutletContext } from 'react-router-dom';
+import { DashboardPageHeader } from '../components/navigation/DashboardPageHeader';
 import {
-  DESIGN_DISTRIBUTION,
-  GROWTH_SERIES,
-  INITIAL_TESTIMONIALS_LIST,
-  OVERVIEW_KPIS,
+  CUSTOMER_GROWTH_SERIES,
+  getCustomerWorkspaceData,
 } from '../data/dashboardData';
 
-const KPI_ICONS = {
-  testimonials: MessageSquareQuote,
-  widgets: Blocks,
-  views: Eye,
-  rating: Star,
-};
-
-function TestimonialGrowthChart() {
-  const [period, setPeriod] = useState('Monthly');
-  const points = GROWTH_SERIES[period];
-  const [activeIndex, setActiveIndex] = useState(5);
-
-  const safeIndex = Math.min(activeIndex, points.length - 1);
-  const width = 620;
-  const height = 210;
-  const padLeft = 42;
-  const padRight = 18;
-  const padTop = 26;
-  const padBottom = 30;
-  const maxVal = 5200;
-  const minVal = 1000;
-
-  const coords = points.map((pt, idx) => {
-    const x =
-      padLeft +
-      (idx / Math.max(points.length - 1, 1)) * (width - padLeft - padRight);
-    const ratio = (pt.value - minVal) / (maxVal - minVal);
-    const y =
-      height - padBottom - ratio * (height - padTop - padBottom);
-    return { ...pt, x, y };
-  });
-
-  const linePath = coords
-    .map((c, idx) => `${idx === 0 ? 'M' : 'L'} ${c.x} ${c.y}`)
-    .join(' ');
-  const areaPath = `${linePath} L ${coords[coords.length - 1].x} ${height - padBottom} L ${coords[0].x} ${height - padBottom} Z`;
-  const activePoint = coords[safeIndex];
-  const tooltipXPercent = (activePoint.x / width) * 100;
-  const tooltipYPercent = (activePoint.y / height) * 100;
-
-  return (
-    <div className="rounded-2xl bg-white border border-red-100/80 p-5 sm:p-6 shadow-[0_8px_28px_-16px_rgba(220,38,38,0.14)] flex flex-col justify-between animate-hero-card">
-      <div className="flex items-center justify-between gap-3 mb-4">
-        <h2 className="font-[family-name:var(--font-display)] text-lg font-semibold text-[#111827]">
-          Testimonial Growth
-        </h2>
-        <button
-          type="button"
-          onClick={() => {
-            setPeriod((prev) => (prev === 'Monthly' ? 'Quarterly' : 'Monthly'));
-            setActiveIndex(1);
-          }}
-          className="inline-flex items-center gap-1.5 rounded-lg border border-red-100 bg-[#fffafa] px-3 py-1.5 text-xs font-medium text-zinc-600 hover:border-red-200 hover:text-[#dc2626] transition-colors cursor-pointer"
-        >
-          <span>{period}</span>
-          <ChevronDown className="h-3.5 w-3.5" />
-        </button>
-      </div>
-
-      <div className="relative w-full">
-        {/* Interactive Floating Crimson Tooltip Matching Reference */}
-        <div
-          className="pointer-events-none absolute -translate-x-1/2 -translate-y-full -mt-3 z-10 rounded-xl bg-[#991b1b] text-white px-3 py-1.5 shadow-[0_12px_24px_-6px_rgba(127,29,29,0.45)] transition-all duration-300"
-          style={{
-            left: `${Math.min(Math.max(tooltipXPercent, 14), 86)}%`,
-            top: `${Math.max(tooltipYPercent, 24)}%`,
-          }}
-        >
-          <div className="text-[9px] text-red-200 uppercase tracking-wider">
-            {activePoint.label} 2026
-          </div>
-          <div className="text-xs font-bold tabular-nums">
-            {activePoint.value.toLocaleString()} views
-          </div>
-        </div>
-
-        <svg
-          viewBox={`0 0 ${width} ${height}`}
-          className="w-full h-52 sm:h-56 overflow-visible"
-          role="img"
-          aria-label="Testimonial views growth chart"
-        >
-          <defs>
-            <linearGradient id="crimsonAreaFill" x1="0" y1="0" x2="0" y2="1">
-              <stop offset="0%" stopColor="#dc2626" stopOpacity="0.22" />
-              <stop offset="100%" stopColor="#dc2626" stopOpacity="0.01" />
-            </linearGradient>
-          </defs>
-
-          {[1000, 2000, 3000, 4000, 5000].map((tick) => {
-            const ratio = (tick - minVal) / (maxVal - minVal);
-            const y =
-              height - padBottom - ratio * (height - padTop - padBottom);
-            return (
-              <g key={tick}>
-                <line
-                  x1={padLeft}
-                  y1={y}
-                  x2={width - padRight}
-                  y2={y}
-                  stroke="#fee2e2"
-                  strokeWidth="1"
-                />
-                <text
-                  x={padLeft - 10}
-                  y={y + 3}
-                  textAnchor="end"
-                  className="fill-zinc-400 text-[10px]"
-                >
-                  {tick / 1000}k
-                </text>
-              </g>
-            );
-          })}
-
-          <path d={areaPath} fill="url(#crimsonAreaFill)" />
-          <path
-            d={linePath}
-            fill="none"
-            stroke="#991b1b"
-            strokeWidth="2.2"
-            strokeLinejoin="round"
-            strokeLinecap="round"
-          />
-
-          {coords.map((c, idx) => {
-            const isSelected = idx === safeIndex;
-            return (
-              <g key={c.label}>
-                <circle
-                  cx={c.x}
-                  cy={c.y}
-                  r={isSelected ? 5 : 3}
-                  fill={isSelected ? '#991b1b' : '#ffffff'}
-                  stroke="#991b1b"
-                  strokeWidth="2"
-                  className="transition-all duration-200"
-                />
-                <circle
-                  cx={c.x}
-                  cy={c.y}
-                  r={16}
-                  fill="transparent"
-                  className="cursor-pointer"
-                  onMouseEnter={() => setActiveIndex(idx)}
-                  onClick={() => setActiveIndex(idx)}
-                />
-                <text
-                  x={c.x}
-                  y={height - 8}
-                  textAnchor="middle"
-                  className={`text-[10px] ${
-                    isSelected ? 'fill-[#991b1b] font-semibold' : 'fill-zinc-400'
-                  }`}
-                >
-                  {c.label}
-                </text>
-              </g>
-            );
-          })}
-        </svg>
-      </div>
-    </div>
-  );
-}
-
-function polarToCartesian(cx, cy, radius, angleDeg) {
-  const rad = ((angleDeg - 90) * Math.PI) / 180;
-  return {
-    x: cx + radius * Math.cos(rad),
-    y: cy + radius * Math.sin(rad),
-  };
-}
-
-function buildPieSlicePath(cx, cy, radius, startAngle, endAngle) {
-  const start = polarToCartesian(cx, cy, radius, endAngle);
-  const end = polarToCartesian(cx, cy, radius, startAngle);
-  const largeArc = endAngle - startAngle <= 180 ? '0' : '1';
-  return `M ${cx} ${cy} L ${start.x} ${start.y} A ${radius} ${radius} 0 ${largeArc} 0 ${end.x} ${end.y} Z`;
-}
-
-function WidgetDesignPieCard() {
-  const [range, setRange] = useState('This Month');
-  const [hoveredLabel, setHoveredLabel] = useState(null);
-  const slices = DESIGN_DISTRIBUTION[range];
-
-  let cumulativeAngle = 0;
-  const computedSlices = slices.map((item) => {
-    const startAngle = cumulativeAngle;
-    const sweep = (item.percent / 100) * 360;
-    cumulativeAngle += sweep;
-    return {
-      ...item,
-      path: buildPieSlicePath(80, 80, 72, startAngle, cumulativeAngle),
-    };
-  });
-
-  return (
-    <div
-      className="rounded-2xl bg-white border border-red-100/80 p-5 sm:p-6 shadow-[0_8px_28px_-16px_rgba(220,38,38,0.14)] flex flex-col justify-between animate-hero-card"
-      style={{ animationDelay: '90ms' }}
-    >
-      <div className="flex items-center justify-between gap-3">
-        <h2 className="font-[family-name:var(--font-display)] text-lg font-semibold text-[#111827]">
-          Top Widget Designs
-        </h2>
-        <button
-          type="button"
-          onClick={() =>
-            setRange((prev) =>
-              prev === 'This Month' ? 'All Time' : 'This Month',
-            )
-          }
-          className="inline-flex items-center gap-1.5 rounded-lg border border-red-100 bg-[#fffafa] px-2.5 py-1.5 text-xs font-medium text-zinc-600 hover:border-red-200 hover:text-[#dc2626] transition-colors cursor-pointer"
-        >
-          <span>{range}</span>
-          <ChevronDown className="h-3.5 w-3.5" />
-        </button>
-      </div>
-
-      <div className="my-4 flex justify-center">
-        <svg
-          viewBox="0 0 160 160"
-          className="w-40 h-40 overflow-visible"
-          role="img"
-          aria-label="Top widget design distribution pie chart"
-        >
-          {computedSlices.map((slice) => {
-            const isHovered = hoveredLabel === slice.label;
-            return (
-              <path
-                key={slice.label}
-                d={slice.path}
-                fill={slice.color}
-                stroke="#ffffff"
-                strokeWidth="1.5"
-                onMouseEnter={() => setHoveredLabel(slice.label)}
-                onMouseLeave={() => setHoveredLabel(null)}
-                className="origin-center transition-transform duration-200 cursor-pointer"
-                style={{
-                  transform: isHovered ? 'scale(1.045)' : 'scale(1)',
-                }}
-              />
-            );
-          })}
-        </svg>
-      </div>
-
-      <div className="grid grid-cols-2 gap-x-4 gap-y-2.5 pt-2">
-        {slices.map((item) => (
-          <div
-            key={item.label}
-            onMouseEnter={() => setHoveredLabel(item.label)}
-            onMouseLeave={() => setHoveredLabel(null)}
-            className="flex items-center gap-2 text-xs cursor-default"
-          >
-            <span
-              className="h-2.5 w-2.5 rounded-full shrink-0"
-              style={{ backgroundColor: item.color }}
-            />
-            <span className="text-zinc-600 truncate">
-              {item.label}{' '}
-              <span className="font-semibold text-[#111827]">
-                {item.percent}%
-              </span>
-            </span>
-          </div>
-        ))}
-      </div>
-    </div>
-  );
-}
+const Y_TICKS = ['40k', '30k', '20k', '10k', '0'];
 
 export function DashboardPage() {
   const outletContext = useOutletContext() || {};
   const searchQuery = (outletContext.searchQuery || '').trim().toLowerCase();
-  const [rows, setRows] = useState(INITIAL_TESTIMONIALS_LIST);
-  const [modalOpen, setModalOpen] = useState(false);
-  const [formState, setFormState] = useState({
-    author: '',
-    role: '',
-    quote: '',
-    design: 'Minimal Card',
-  });
+  const [period, setPeriod] = useState('Monthly');
 
-  const visibleRows = useMemo(() => {
-    if (!searchQuery) return rows;
-    return rows.filter((item) =>
-      [item.author, item.id, item.quote, item.design, item.project].some(
-        (field) => field.toLowerCase().includes(searchQuery),
-      ),
+  const workspace = useMemo(() => getCustomerWorkspaceData(), []);
+  const series = CUSTOMER_GROWTH_SERIES[period];
+  const [activeBarIdx, setActiveBarIdx] = useState(
+    Math.max(0, CUSTOMER_GROWTH_SERIES.Monthly.length - 1),
+  );
+
+  const publishedTestimonials = workspace.testimonials.filter(
+    (t) => t.status === 'Published',
+  ).length;
+  const activeWidgets = workspace.widgets.filter(
+    (w) => w.status === 'Published',
+  ).length;
+  const totalViews = workspace.widgets.reduce((sum, w) => sum + w.views, 0);
+  const avgRating = (
+    workspace.testimonials.reduce((sum, t) => sum + t.rating, 0) /
+    Math.max(workspace.testimonials.length, 1)
+  ).toFixed(1);
+
+  const topWidget = useMemo(
+    () => [...workspace.widgets].sort((a, b) => b.views - a.views)[0],
+    [workspace.widgets],
+  );
+  const primaryProject = workspace.projects[0];
+
+  const projectMap = useMemo(
+    () => Object.fromEntries(workspace.projects.map((p) => [p.id, p.name])),
+    [workspace.projects],
+  );
+
+  const recentTestimonials = useMemo(() => {
+    const base = workspace.testimonials;
+    if (!searchQuery) return base.slice(0, 4);
+    return base.filter((t) =>
+      [
+        t.customerName,
+        t.content,
+        t.companyDesignation,
+        t.source,
+        projectMap[t.projectId] || '',
+      ].some((v) => v.toLowerCase().includes(searchQuery)),
     );
-  }, [rows, searchQuery]);
+  }, [workspace.testimonials, searchQuery, projectMap]);
 
-  function handleAddRow(event) {
-    event.preventDefault();
-    if (!formState.author.trim() || !formState.quote.trim()) return;
+  const safeBarIndex = activeBarIdx % series.length;
+  const activeBarData = series[safeBarIndex] || series[0];
+  const maxSeriesViews = Math.max(...series.map((s) => s.views), 1);
 
-    const newRow = {
-      id: `#TM-${206 + rows.length}`,
-      author: formState.author.trim(),
-      role: formState.role.trim() || 'Verified Customer',
-      quote: formState.quote.trim(),
-      design: formState.design,
-      rating: 5,
-      status: 'Published',
-      project: 'Acme Cloud',
-    };
+  const firstName = workspace.user.name.split(' ')[0];
+  const dateRangeLabel =
+    period === 'Monthly' ? 'Jul 2026 - Dec 2026' : 'Q3 2026 - Q4 2026';
 
-    setRows((prev) => [newRow, ...prev]);
-    setFormState({ author: '', role: '', quote: '', design: 'Minimal Card' });
-    setModalOpen(false);
-  }
-
-  function handleDeleteRow(id) {
-    setRows((prev) => prev.filter((item) => item.id !== id));
-  }
+  const avatarContributors = workspace.testimonials.slice(0, 4);
+  const extraContributors = Math.max(
+    0,
+    workspace.testimonials.length - avatarContributors.length,
+  );
 
   return (
-    <div className="space-y-6 animate-fade-in-up">
-      {/* Main Section Title Aligned Flush Left Matching Reference */}
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <h1 className="font-[family-name:var(--font-display)] text-2xl sm:text-[26px] font-bold tracking-tight text-[#111827]">
-          Dashboard
-        </h1>
-      </div>
-
-      {/* Row 1: Four Compact KPI Cards Matching Reference Proportions */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4 sm:gap-5">
-        {OVERVIEW_KPIS.map((kpi, idx) => {
-          const Icon = KPI_ICONS[kpi.id] || MessageSquareQuote;
-          return (
-            <div
-              key={kpi.id}
-              style={{ animationDelay: `${40 + idx * 60}ms` }}
-              className="rounded-2xl bg-white border border-red-100/80 p-4 sm:p-5 shadow-[0_8px_24px_-16px_rgba(220,38,38,0.14)] hover:-translate-y-1 hover:border-red-200 hover:shadow-[0_18px_36px_-16px_rgba(220,38,38,0.22)] transition-all duration-300 animate-hero-card"
+    <div className="space-y-5 sm:space-y-6 animate-fade-in-up">
+      {/* Reference-Matched Welcome Row + Dual Floating White Pills */}
+      <DashboardPageHeader
+        titlePrimary="Welcome Back,"
+        titleSecondary={firstName}
+        actions={
+          <>
+            <button
+              type="button"
+              onClick={() => {
+                setPeriod((p) => (p === 'Monthly' ? 'Quarterly' : 'Monthly'));
+                setActiveBarIdx(0);
+              }}
+              className="inline-flex items-center gap-2 h-10 px-4 rounded-full bg-white border border-red-100/80 text-xs font-medium text-zinc-700 hover:border-red-200 hover:text-[#dc2626] transition-all shadow-2xs cursor-pointer"
             >
-              <div className="flex items-center gap-3.5">
-                <div
-                  className={`h-11 w-11 rounded-xl ${kpi.iconBg} text-white flex items-center justify-center shadow-xs shrink-0`}
-                >
-                  <Icon className="h-5 w-5" />
+              <Calendar className="h-3.5 w-3.5 text-[#dc2626]" />
+              <span>{dateRangeLabel}</span>
+              <ChevronDown className="h-3.5 w-3.5 text-zinc-400" />
+            </button>
+
+            <Link
+              to="/dashboard/widgets"
+              className="inline-flex items-center gap-1.5 h-10 px-4 rounded-full bg-white border border-red-100/80 text-xs font-semibold text-[#111827] hover:border-[#dc2626] hover:text-[#dc2626] transition-all shadow-2xs"
+            >
+              <Plus className="h-3.5 w-3.5 text-[#dc2626]" />
+              <span>Create New Widget</span>
+            </Link>
+          </>
+        }
+      />
+
+      {/* Asymmetric Bento Dashboard Grid Cloning Reference Proportions in Red & White */}
+      <div className="grid grid-cols-1 xl:grid-cols-12 gap-4 sm:gap-5 items-stretch">
+        {/* Left + Center Zone (9 cols on xl) */}
+        <div className="xl:col-span-9 flex flex-col gap-4 sm:gap-5">
+          {/* Upper Split: Showcase Card + Weekly Strip (5 cols) & Striped Bar Chart (7 cols) */}
+          <div className="grid grid-cols-1 md:grid-cols-12 gap-4 sm:gap-5">
+            {/* Left Stack */}
+            <div className="md:col-span-5 flex flex-col gap-4 sm:gap-5">
+              {/* Top-Left Card: Featured Crimson Widget Card */}
+              <div
+                style={{ animationDelay: '40ms' }}
+                className="rounded-[24px] bg-white border border-red-100/75 p-5 shadow-[0_8px_28px_-14px_rgba(17,24,39,0.08)] flex-1 flex flex-col justify-between gap-4 animate-hero-card"
+              >
+                <div className="flex items-start justify-between gap-2">
+                  <div>
+                    <h2 className="font-[family-name:var(--font-display)] text-[15px] font-semibold text-[#111827]">
+                      Live Widget Showcase
+                    </h2>
+                    <p className="text-[11px] text-zinc-400 mt-0.5">
+                      Top embedded impression goal
+                    </p>
+                  </div>
+                  <Link
+                    to="/dashboard/widgets"
+                    aria-label="Open Widget Studio"
+                    className="h-8 w-8 rounded-full border border-red-100 bg-[#fffafa] text-zinc-600 flex items-center justify-center hover:bg-[#dc2626] hover:text-white hover:border-[#dc2626] transition-all shrink-0"
+                  >
+                    <ArrowUpRight className="h-3.5 w-3.5" />
+                  </Link>
                 </div>
-                <div className="min-w-0">
-                  <p className="text-xs font-medium text-zinc-400 truncate">
-                    {kpi.label}
-                  </p>
-                  <div className="flex items-center gap-2 mt-0.5">
-                    <span className="font-[family-name:var(--font-display)] text-xl sm:text-[22px] font-bold text-[#111827] tracking-tight tabular-nums">
-                      {kpi.value}
+
+                {/* Crimson Showcase Tile */}
+                <div className="relative overflow-hidden rounded-[20px] bg-gradient-to-br from-[#ef4444] via-[#dc2626] to-[#991b1b] text-white p-5 shadow-[0_14px_30px_-12px_rgba(220,38,38,0.5)] group">
+                  <div
+                    aria-hidden="true"
+                    className="pointer-events-none absolute -right-8 -top-10 h-32 w-32 rounded-full bg-white/15 blur-xl transition-transform duration-500 group-hover:scale-125"
+                  />
+                  <div className="relative flex items-center justify-between">
+                    <span className="text-[11px] font-bold tracking-[0.16em] uppercase text-white/95">
+                      TESTIMONALFY
                     </span>
-                    <TrendingUp className="h-3.5 w-3.5 text-[#dc2626] shrink-0" />
+                    <Wifi className="h-4 w-4 text-white/85 rotate-90" />
+                  </div>
+
+                  <div className="relative mt-4">
+                    <p className="text-[11px] text-red-100/90 font-medium truncate">
+                      {topWidget?.designName || 'Minimal Testimonial Cards'}
+                    </p>
+                    <p className="font-[family-name:var(--font-display)] text-[26px] sm:text-[28px] font-bold tracking-tight tabular-nums leading-tight mt-0.5">
+                      {totalViews.toLocaleString()}{' '}
+                      <span className="text-xs font-medium text-red-100/85">
+                        VIEWS
+                      </span>
+                    </p>
+                  </div>
+
+                  <div className="relative mt-5 flex items-center justify-between text-[11px] text-red-100/90 font-medium">
+                    <span className="tracking-wider tabular-nums">
+                      &bull;&bull;&bull;&bull;{' '}
+                      {primaryProject?.publicKey?.slice(-6) || '9090TF'}
+                    </span>
+                    <span>
+                      {activeWidgets}/{workspace.widgets.length} LIVE
+                    </span>
                   </div>
                 </div>
               </div>
-              <p className="mt-3.5 text-[11px] font-medium text-zinc-400">
-                {kpi.deltaText}
-              </p>
-            </div>
-          );
-        })}
-      </div>
 
-      {/* Row 2: Growth Line Chart (65%) + Design Distribution Pie (35%) */}
-      <div className="grid grid-cols-1 lg:grid-cols-[1.68fr_1fr] gap-5">
-        <TestimonialGrowthChart />
-        <WidgetDesignPieCard />
-      </div>
-
-      {/* Row 3: Recent Testimonials Table Matching Reference Clean Table */}
-      <div
-        className="rounded-2xl bg-white border border-red-100/80 p-5 sm:p-6 shadow-[0_8px_28px_-16px_rgba(220,38,38,0.14)] animate-hero-card"
-        style={{ animationDelay: '150ms' }}
-      >
-        <div className="flex flex-wrap items-center justify-between gap-3 pb-4">
-          <h2 className="font-[family-name:var(--font-display)] text-lg font-semibold text-[#111827]">
-            Recent Testimonials
-          </h2>
-          <Button
-            variant="secondary"
-            size="sm"
-            onClick={() => setModalOpen(true)}
-            className="rounded-xl border-red-200 text-[#991b1b] hover:bg-[#dc2626] hover:text-white hover:border-[#dc2626]"
-          >
-            <Plus className="h-3.5 w-3.5" />
-            Add Testimonial
-          </Button>
-        </div>
-
-        <div className="overflow-x-auto">
-          <table className="w-full text-left border-collapse min-w-[680px]">
-            <thead>
-              <tr className="border-b border-red-50 text-xs font-medium text-zinc-400">
-                <th className="py-3 pr-4">Customer</th>
-                <th className="py-3 px-4">Review ID</th>
-                <th className="py-3 px-4">Testimonial Quote</th>
-                <th className="py-3 px-4">Design Style</th>
-                <th className="py-3 px-4">Rating</th>
-                <th className="py-3 pl-4 text-right">Action</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-red-50/70 text-[13px]">
-              {visibleRows.map((row) => (
-                <tr
-                  key={row.id}
-                  className="hover:bg-[#fffafa] transition-colors"
-                >
-                  <td className="py-3.5 pr-4 font-semibold text-[#111827] whitespace-nowrap">
-                    {row.author}
-                  </td>
-                  <td className="py-3.5 px-4 text-zinc-500 tabular-nums whitespace-nowrap">
-                    {row.id}
-                  </td>
-                  <td className="py-3.5 px-4 text-zinc-600 max-w-xs truncate">
-                    &ldquo;{row.quote}&rdquo;
-                  </td>
-                  <td className="py-3.5 px-4 text-zinc-600 whitespace-nowrap">
-                    {row.design}
-                  </td>
-                  <td className="py-3.5 px-4 font-semibold text-[#991b1b] whitespace-nowrap">
-                    {row.rating}.0 ★
-                  </td>
-                  <td className="py-3.5 pl-4 text-right whitespace-nowrap">
-                    <button
-                      type="button"
-                      onClick={() => handleDeleteRow(row.id)}
-                      className="text-xs font-medium text-zinc-500 hover:text-[#dc2626] transition-colors cursor-pointer"
-                    >
-                      Remove
-                    </button>
-                  </td>
-                </tr>
-              ))}
-              {visibleRows.length === 0 && (
-                <tr>
-                  <td
-                    colSpan={6}
-                    className="py-8 text-center text-sm text-zinc-400"
-                  >
-                    No testimonials match &ldquo;{searchQuery}&rdquo;.
-                  </td>
-                </tr>
-              )}
-            </tbody>
-          </table>
-        </div>
-      </div>
-
-      {/* Add Testimonial Quick Modal */}
-      {modalOpen && (
-        <div
-          role="dialog"
-          aria-modal="true"
-          aria-label="Add testimonial"
-          className="fixed inset-0 z-50 bg-black/40 backdrop-blur-xs flex items-center justify-center p-4"
-          onClick={() => setModalOpen(false)}
-        >
-          <div
-            className="w-full max-w-md rounded-2xl bg-white border border-red-100 shadow-2xl p-6 space-y-4 animate-fade-in-up"
-            onClick={(e) => e.stopPropagation()}
-          >
-            <div className="flex items-center justify-between">
-              <h3 className="font-[family-name:var(--font-display)] text-lg font-semibold text-[#111827]">
-                Add Testimonial
-              </h3>
-              <button
-                type="button"
-                onClick={() => setModalOpen(false)}
-                aria-label="Close modal"
-                className="p-1.5 rounded-lg text-zinc-400 hover:bg-red-50 hover:text-[#dc2626] cursor-pointer"
+              {/* Compact Bottom-Left Card: Weekly Reviews Pill */}
+              <div
+                style={{ animationDelay: '90ms' }}
+                className="rounded-[22px] bg-white border border-red-100/75 px-5 py-4 shadow-[0_8px_28px_-14px_rgba(17,24,39,0.08)] flex items-center justify-between gap-3 animate-hero-card"
               >
-                <X className="h-4 w-4" />
-              </button>
+                <div>
+                  <p className="text-[11px] font-medium text-zinc-400">
+                    Published Testimonials
+                  </p>
+                  <p className="font-[family-name:var(--font-display)] text-[22px] font-bold tracking-tight text-[#111827] tabular-nums mt-0.5">
+                    +{publishedTestimonials}{' '}
+                    <span className="text-sm font-semibold text-zinc-400">
+                      / {workspace.testimonials.length} Live
+                    </span>
+                  </p>
+                </div>
+                <span className="inline-flex items-center rounded-full bg-gradient-to-r from-[#dc2626] to-[#ef4444] text-white px-3 py-1 text-[11px] font-semibold shadow-xs shrink-0">
+                  {avgRating} ★ Avg
+                </span>
+              </div>
             </div>
 
-            <form onSubmit={handleAddRow} className="space-y-3.5">
-              <div>
-                <label className="block text-xs font-medium text-zinc-600 mb-1">
-                  Customer Name
-                </label>
-                <input
-                  type="text"
-                  required
-                  value={formState.author}
-                  onChange={(e) =>
-                    setFormState((s) => ({ ...s, author: e.target.value }))
-                  }
-                  placeholder="e.g. Rohan Verma"
-                  className="w-full h-10 px-3 rounded-xl border border-red-100 bg-[#fffafa] text-sm focus:outline-none focus:border-red-300"
-                />
+            {/* Center Card: Striped Stadium Bar Chart */}
+            <div
+              style={{ animationDelay: '130ms' }}
+              className="md:col-span-7 rounded-[24px] bg-white border border-red-100/75 p-5 sm:p-6 shadow-[0_8px_28px_-14px_rgba(17,24,39,0.08)] flex flex-col justify-between gap-5 animate-hero-card"
+            >
+              <div className="flex flex-wrap items-center justify-between gap-3">
+                <div className="flex items-center gap-2.5">
+                  <span className="h-9 w-9 rounded-xl bg-[#fff1f2] border border-red-100 text-[#dc2626] flex items-center justify-center shrink-0">
+                    <BarChart3 className="h-4 w-4" />
+                  </span>
+                  <div>
+                    <h2 className="font-[family-name:var(--font-display)] text-[15px] font-semibold text-[#111827]">
+                      Engagement Rate
+                    </h2>
+                    <p className="text-[11px] text-zinc-400">
+                      Monthly widget views &amp; review momentum
+                    </p>
+                  </div>
+                </div>
+
+                <div className="flex items-center gap-2">
+                  <div className="inline-flex items-center rounded-full bg-[#f7f4f4] p-1 gap-0.5">
+                    {['Monthly', 'Quarterly'].map((tab) => (
+                      <button
+                        key={tab}
+                        type="button"
+                        onClick={() => {
+                          setPeriod(tab);
+                          setActiveBarIdx(0);
+                        }}
+                        className={`px-3 py-1 rounded-full text-[11px] font-semibold transition-all cursor-pointer ${
+                          period === tab
+                            ? 'bg-gradient-to-r from-[#dc2626] to-[#ef4444] text-white shadow-xs'
+                            : 'text-zinc-500 hover:text-[#dc2626]'
+                        }`}
+                      >
+                        {tab}
+                      </button>
+                    ))}
+                  </div>
+
+                  <Link
+                    to="/dashboard/designs"
+                    aria-label="Open Design Library"
+                    className="h-8 w-8 rounded-full border border-red-100 bg-[#fffafa] text-zinc-600 flex items-center justify-center hover:bg-[#dc2626] hover:text-white hover:border-[#dc2626] transition-all shrink-0"
+                  >
+                    <ArrowUpRight className="h-3.5 w-3.5" />
+                  </Link>
+                </div>
               </div>
 
-              <div>
-                <label className="block text-xs font-medium text-zinc-600 mb-1">
-                  Design Style
-                </label>
-                <select
-                  value={formState.design}
-                  onChange={(e) =>
-                    setFormState((s) => ({ ...s, design: e.target.value }))
-                  }
-                  className="w-full h-10 px-3 rounded-xl border border-red-100 bg-[#fffafa] text-sm focus:outline-none focus:border-red-300"
-                >
-                  <option>Minimal Card</option>
-                  <option>Masonry Wall</option>
-                  <option>Trust Carousel</option>
-                  <option>Spotlight Quote</option>
-                </select>
+              {/* Striped Vertical Stadium Bars */}
+              <div className="flex items-stretch gap-3 pt-4">
+                <div className="flex flex-col justify-between pb-6 text-[10px] font-medium text-zinc-400 tabular-nums select-none">
+                  {Y_TICKS.map((tick) => (
+                    <span key={tick}>{tick}</span>
+                  ))}
+                </div>
+
+                <div className="flex-1 grid grid-flow-col auto-cols-fr items-end gap-2.5 sm:gap-3.5 h-[220px] pt-8 border-b border-red-50/80">
+                  {series.map((point, idx) => {
+                    const heightPct = Math.max(
+                      24,
+                      Math.round((point.views / maxSeriesViews) * 100),
+                    );
+                    const isActive = idx === safeBarIndex;
+
+                    return (
+                      <button
+                        key={point.label}
+                        type="button"
+                        onClick={() => setActiveBarIdx(idx)}
+                        onMouseEnter={() => setActiveBarIdx(idx)}
+                        className="h-full flex flex-col items-center justify-end gap-2 cursor-pointer group focus:outline-none"
+                      >
+                        <div className="relative w-full max-w-[44px] flex-1 flex flex-col items-center justify-end">
+                          {isActive && (
+                            <div className="mb-1.5 flex flex-col items-center animate-fade-in-up">
+                              <span className="whitespace-nowrap rounded-full bg-gradient-to-r from-[#dc2626] to-[#ef4444] px-2.5 py-0.5 text-[10px] font-semibold text-white shadow-sm tabular-nums">
+                                {(point.views / 1000).toFixed(1)}k views
+                              </span>
+                              <span className="mt-1 h-2 w-2 rounded-full border-2 border-white bg-[#dc2626] shadow-xs" />
+                            </div>
+                          )}
+
+                          <div
+                            style={{
+                              height: `${heightPct}%`,
+                              animationDelay: `${60 + idx * 55}ms`,
+                            }}
+                            className={`w-full rounded-full transition-all duration-300 animate-bar-grow ${
+                              isActive
+                                ? 'bg-stripes-crimson shadow-[0_12px_24px_-8px_rgba(220,38,38,0.5)]'
+                                : 'bg-stripes-rose group-hover:brightness-95'
+                            }`}
+                          />
+                        </div>
+
+                        <span
+                          className={`text-[11px] font-semibold pb-1.5 transition-colors ${
+                            isActive ? 'text-[#dc2626]' : 'text-zinc-400'
+                          }`}
+                        >
+                          {point.label}
+                        </span>
+                      </button>
+                    );
+                  })}
+                </div>
               </div>
 
-              <div>
-                <label className="block text-xs font-medium text-zinc-600 mb-1">
-                  Quote
-                </label>
-                <textarea
-                  required
-                  rows={3}
-                  value={formState.quote}
-                  onChange={(e) =>
-                    setFormState((s) => ({ ...s, quote: e.target.value }))
-                  }
-                  placeholder="What did the customer say about your product?"
-                  className="w-full p-3 rounded-xl border border-red-100 bg-[#fffafa] text-sm focus:outline-none focus:border-red-300"
-                />
+              <div className="flex flex-wrap items-center justify-between gap-2 text-[11px] text-zinc-500 pt-1">
+                <span>
+                  Selected:{' '}
+                  <strong className="text-[#111827]">
+                    {activeBarData.label}
+                  </strong>{' '}
+                  &middot; {activeBarData.testimonials} stored testimonials
+                </span>
+                <span className="font-semibold text-[#dc2626]">
+                  {activeBarData.views.toLocaleString()} total impressions
+                </span>
               </div>
+            </div>
+          </div>
 
-              <div className="flex justify-end gap-2 pt-2">
-                <Button
-                  variant="ghost"
-                  size="sm"
-                  onClick={() => setModalOpen(false)}
-                >
-                  Cancel
-                </Button>
-                <Button type="submit" size="sm">
-                  Save Testimonial
-                </Button>
+          {/* Bottom Wide Card: Recent Testimonials Table (Cloning Payment History) */}
+          <div
+            style={{ animationDelay: '180ms' }}
+            className="rounded-[24px] bg-white border border-red-100/75 p-5 sm:p-6 shadow-[0_8px_28px_-14px_rgba(17,24,39,0.08)] animate-hero-card"
+          >
+            <div className="flex items-start justify-between gap-3 pb-4">
+              <div>
+                <h2 className="font-[family-name:var(--font-display)] text-[15px] sm:text-base font-semibold text-[#111827]">
+                  Recent Testimonials
+                </h2>
+                <p className="text-[11px] text-zinc-400 mt-0.5">
+                  Verified customer reviews collected across connected domains
+                </p>
               </div>
-            </form>
+              <Link
+                to="/dashboard/testimonials"
+                aria-label="Manage all testimonials"
+                className="h-8 w-8 rounded-full border border-red-100 bg-[#fffafa] text-zinc-600 flex items-center justify-center hover:bg-[#dc2626] hover:text-white hover:border-[#dc2626] transition-all shrink-0"
+              >
+                <ArrowUpRight className="h-3.5 w-3.5" />
+              </Link>
+            </div>
+
+            {recentTestimonials.length === 0 ? (
+              <div className="py-8 text-center text-xs text-zinc-400">
+                No testimonials match &ldquo;{searchQuery}&rdquo;.
+              </div>
+            ) : (
+              <div className="overflow-x-auto">
+                <table className="w-full text-left border-collapse min-w-[600px]">
+                  <thead>
+                    <tr className="border-b border-red-50 text-[11px] font-medium text-zinc-400">
+                      <th className="py-2.5 pr-3">Customer</th>
+                      <th className="py-2.5 px-3">Date</th>
+                      <th className="py-2.5 px-3">Project</th>
+                      <th className="py-2.5 px-3">Status</th>
+                      <th className="py-2.5 pl-3 text-right">Rating &amp; Source</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-red-50/70 text-[13px]">
+                    {recentTestimonials.map((item) => (
+                      <tr
+                        key={item.id}
+                        className="hover:bg-[#fffafa] transition-colors"
+                      >
+                        <td className="py-3 pr-3 whitespace-nowrap">
+                          <div className="flex items-center gap-3">
+                            <span className="h-8 w-8 rounded-full bg-[#fef2f2] border border-red-100 text-[#dc2626] text-[11px] font-bold flex items-center justify-center shrink-0">
+                              {item.initials}
+                            </span>
+                            <div>
+                              <p className="font-semibold text-[#111827] leading-tight">
+                                {item.customerName}
+                              </p>
+                              <p className="text-[11px] font-medium text-[#dc2626]">
+                                {item.companyDesignation}
+                              </p>
+                            </div>
+                          </div>
+                        </td>
+                        <td className="py-3 px-3 text-xs text-zinc-500 whitespace-nowrap">
+                          {item.dateReceived}
+                        </td>
+                        <td className="py-3 px-3 text-xs text-zinc-600 whitespace-nowrap">
+                          {projectMap[item.projectId] || 'Workspace'}
+                        </td>
+                        <td className="py-3 px-3 whitespace-nowrap">
+                          <span
+                            className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-[11px] font-medium ${
+                              item.status === 'Published'
+                                ? 'bg-[#fff1f2] text-[#b91c1c]'
+                                : 'bg-zinc-100 text-zinc-600'
+                            }`}
+                          >
+                            <span
+                              className={`h-1.5 w-1.5 rounded-full ${
+                                item.status === 'Published'
+                                  ? 'bg-[#dc2626]'
+                                  : 'bg-zinc-400'
+                              }`}
+                            />
+                            {item.status}
+                          </span>
+                        </td>
+                        <td className="py-3 pl-3 text-right whitespace-nowrap">
+                          <span className="font-semibold text-[#111827] tabular-nums">
+                            {item.rating}.0 ★
+                          </span>
+                          <span className="ml-1.5 text-[11px] text-zinc-400">
+                            {item.source}
+                          </span>
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            )}
           </div>
         </div>
-      )}
+
+        {/* Right Bento Column (3 cols on xl) */}
+        <div className="xl:col-span-3 flex flex-col gap-4 sm:gap-5">
+          {/* Top-Right Card: Impressions Goal + Crimson SVG Wave + Twin Pill Buttons */}
+          <div
+            style={{ animationDelay: '160ms' }}
+            className="rounded-[24px] bg-white border border-red-100/75 p-5 shadow-[0_8px_28px_-14px_rgba(17,24,39,0.08)] flex-1 flex flex-col justify-between gap-4 animate-hero-card"
+          >
+            <div className="flex items-start justify-between gap-2">
+              <div>
+                <h2 className="font-[family-name:var(--font-display)] text-[15px] font-semibold text-[#111827]">
+                  Widget Reach
+                </h2>
+                <p className="text-[11px] text-zinc-400 mt-0.5">
+                  Monthly testimonial impressions
+                </p>
+              </div>
+              <Link
+                to="/dashboard/projects"
+                aria-label="Open Projects"
+                className="h-8 w-8 rounded-full border border-red-100 bg-[#fffafa] text-zinc-600 flex items-center justify-center hover:bg-[#dc2626] hover:text-white hover:border-[#dc2626] transition-all shrink-0"
+              >
+                <ArrowUpRight className="h-3.5 w-3.5" />
+              </Link>
+            </div>
+
+            <div className="text-center pt-1">
+              <p className="text-[11px] font-medium text-zinc-400">
+                Total Views Across Embeds
+              </p>
+              <p className="font-[family-name:var(--font-display)] text-[28px] sm:text-[30px] font-semibold tracking-tight text-[#111827] tabular-nums mt-0.5">
+                {totalViews.toLocaleString()}
+                <span className="text-zinc-400 font-normal">.00</span>
+              </p>
+            </div>
+
+            {/* Smooth Crimson SVG Area Wave */}
+            <div className="relative h-24 w-full overflow-hidden">
+              <svg
+                viewBox="0 0 260 88"
+                preserveAspectRatio="none"
+                className="h-full w-full"
+                aria-hidden="true"
+              >
+                <defs>
+                  <linearGradient
+                    id="crimsonWaveFill"
+                    x1="0"
+                    y1="0"
+                    x2="0"
+                    y2="1"
+                  >
+                    <stop offset="0%" stopColor="#dc2626" stopOpacity="0.24" />
+                    <stop offset="100%" stopColor="#dc2626" stopOpacity="0" />
+                  </linearGradient>
+                </defs>
+                <path
+                  d="M0 64 C22 62, 34 38, 56 38 C78 38, 92 64, 114 58 C134 52, 146 24, 168 26 C188 28, 200 60, 220 52 C238 45, 248 26, 260 22 L260 88 L0 88 Z"
+                  fill="url(#crimsonWaveFill)"
+                />
+                <path
+                  d="M0 64 C22 62, 34 38, 56 38 C78 38, 92 64, 114 58 C134 52, 146 24, 168 26 C188 28, 200 60, 220 52 C238 45, 248 26, 260 22"
+                  fill="none"
+                  stroke="#dc2626"
+                  strokeWidth="2.2"
+                  strokeLinecap="round"
+                />
+              </svg>
+            </div>
+
+            {/* Dual Action Pill Controls */}
+            <div className="rounded-full bg-[#f6f3f3] p-1 grid grid-cols-2 gap-1">
+              <Link
+                to="/dashboard/testimonials?new=1"
+                className="inline-flex items-center justify-center gap-1.5 h-9 rounded-full bg-gradient-to-r from-[#dc2626] to-[#ef4444] text-white text-xs font-semibold shadow-xs hover:brightness-105 transition-all"
+              >
+                <span>Add Review</span>
+                <ArrowUpRight className="h-3.5 w-3.5" />
+              </Link>
+              <Link
+                to="/dashboard/designs"
+                className="inline-flex items-center justify-center gap-1.5 h-9 rounded-full bg-white text-[#111827] text-xs font-semibold hover:text-[#dc2626] transition-all shadow-2xs"
+              >
+                <span>Designs</span>
+                <ArrowDownLeft className="h-3.5 w-3.5 text-zinc-400" />
+              </Link>
+            </div>
+          </div>
+
+          {/* Bottom-Right Card: Workspace Capacity + Overlapping Customer Voices */}
+          <div
+            style={{ animationDelay: '210ms' }}
+            className="rounded-[24px] bg-white border border-red-100/75 p-5 shadow-[0_8px_28px_-14px_rgba(17,24,39,0.08)] flex flex-col justify-between gap-4 animate-hero-card"
+          >
+            <div className="flex items-center gap-3">
+              <span className="h-10 w-10 rounded-xl bg-[#fff1f2] border border-red-100 text-[#dc2626] flex items-center justify-center shrink-0">
+                <Layers className="h-4.5 w-4.5" />
+              </span>
+              <div>
+                <h2 className="font-[family-name:var(--font-display)] text-[14px] font-semibold text-[#111827]">
+                  Workspace Quota
+                </h2>
+                <p className="text-[11px] text-zinc-400">
+                  {workspace.planMeta.name} plan project allocation
+                </p>
+              </div>
+            </div>
+
+            <div className="flex items-center justify-between gap-2">
+              <p className="font-[family-name:var(--font-display)] text-[28px] font-bold tracking-tight text-[#111827] tabular-nums leading-none">
+                {workspace.projects.length}
+                <span className="text-zinc-400 font-normal text-xl">
+                  /{workspace.planMeta.limits.projects}
+                </span>
+              </p>
+              <Link
+                to="/dashboard/billing"
+                className="inline-flex items-center gap-1 rounded-full bg-gradient-to-r from-[#dc2626] to-[#ef4444] text-white px-3 py-1 text-[11px] font-semibold shadow-xs hover:brightness-105 transition-all"
+              >
+                <Sparkles className="h-3 w-3" />
+                <span>{workspace.planMeta.name} Plan</span>
+              </Link>
+            </div>
+
+            {/* Nested Card: Top Customer Reviewers Avatar Stack */}
+            <div className="rounded-[18px] bg-[#fcf8f8] border border-red-100/70 p-4 space-y-3">
+              <div className="flex items-start justify-between gap-2">
+                <div>
+                  <p className="text-xs font-semibold text-[#111827]">
+                    Verified Voices
+                  </p>
+                  <p className="text-[11px] text-zinc-400">
+                    Recent customer reviewers
+                  </p>
+                </div>
+                <Link
+                  to="/dashboard/testimonials"
+                  aria-label="View customer reviewers"
+                  className="h-7 w-7 rounded-full bg-white border border-red-100 text-zinc-600 flex items-center justify-center hover:bg-[#dc2626] hover:text-white transition-all shrink-0"
+                >
+                  <ArrowUpRight className="h-3 w-3" />
+                </Link>
+              </div>
+
+              <div className="flex items-center justify-between pt-0.5">
+                <div className="flex items-center -space-x-2">
+                  {avatarContributors.map((person, index) => (
+                    <span
+                      key={person.id}
+                      title={`${person.customerName} · ${person.companyDesignation}`}
+                      className={`h-9 w-9 rounded-full border-2 border-white text-xs font-bold flex items-center justify-center shadow-xs transition-transform hover:-translate-y-1 cursor-default ${
+                        index % 2 === 0
+                          ? 'bg-[#fee2e2] text-[#991b1b]'
+                          : 'bg-[#111827] text-white'
+                      }`}
+                    >
+                      {person.initials}
+                    </span>
+                  ))}
+                  {extraContributors > 0 && (
+                    <Link
+                      to="/dashboard/testimonials"
+                      className="h-9 w-9 rounded-full border-2 border-white bg-gradient-to-b from-[#ef4444] to-[#dc2626] text-white text-xs font-bold flex items-center justify-center shadow-xs hover:scale-105 transition-transform"
+                    >
+                      +{extraContributors}
+                    </Link>
+                  )}
+                </div>
+                <span className="text-[11px] font-medium text-zinc-500">
+                  98% positive
+                </span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
     </div>
   );
 }
