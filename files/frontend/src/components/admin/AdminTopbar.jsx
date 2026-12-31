@@ -1,6 +1,7 @@
 import {
   ArrowLeftRight,
   Bell,
+  LogOut,
   Menu,
   Search,
   Settings,
@@ -8,8 +9,14 @@ import {
 } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
+import { useAuth } from '../../hooks/useAuth';
 import { Badge } from '../ui';
-import { ADMIN_PROFILE, getAdminPageMeta } from './adminNavConfig';
+import { getAdminPageMeta } from './adminNavConfig';
+
+function makeInitials(name = '') {
+  const parts = String(name).trim().split(/\s+/).filter(Boolean).slice(0, 2);
+  return parts.map((p) => p[0].toUpperCase()).join('') || 'A';
+}
 
 export function AdminTopbar({
   onOpenMobileSidebar,
@@ -17,6 +24,7 @@ export function AdminTopbar({
   onSearchChange,
   surfaceMode = 'white',
 }) {
+  const { user, logout } = useAuth();
   const [profileOpen, setProfileOpen] = useState(false);
   const [alertsOpen, setAlertsOpen] = useState(false);
   const [searchOpen, setSearchOpen] = useState(false);
@@ -27,6 +35,9 @@ export function AdminTopbar({
 
   const currentPage = getAdminPageMeta(location.pathname);
   const isOverview = currentPage.to === '/admin';
+  const adminName = user?.name || 'Admin';
+  const adminEmail = user?.email || '';
+  const adminInitials = makeInitials(adminName);
 
   useEffect(() => {
     function handleOutsideClick(event) {
@@ -193,14 +204,14 @@ export function AdminTopbar({
             className="flex items-center gap-2.5 py-1 pl-1 pr-2.5 rounded-full border border-red-100/90 bg-white hover:border-red-200 transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#dc2626]/40"
           >
             <span className="h-8 w-8 rounded-full bg-gradient-to-b from-[#ef4444] to-[#b91c1c] text-white text-xs font-bold flex items-center justify-center shrink-0">
-              {ADMIN_PROFILE.initials}
+              {adminInitials}
             </span>
             <span className="hidden md:block text-left leading-tight">
               <span className="block text-[12.5px] font-semibold text-[#111827]">
-                {ADMIN_PROFILE.name}
+                {adminName}
               </span>
               <span className="block text-[10.5px] text-zinc-400">
-                {ADMIN_PROFILE.email}
+                {adminEmail}
               </span>
             </span>
           </button>
@@ -214,12 +225,12 @@ export function AdminTopbar({
               <div className="px-4 py-2.5 border-b border-red-50 space-y-1">
                 <div className="flex items-center justify-between gap-2">
                   <p className="text-sm font-semibold text-[#111827] truncate">
-                    {ADMIN_PROFILE.name}
+                    {adminName}
                   </p>
-                  <Badge variant="brand">Owner</Badge>
+                  <Badge variant="brand">Admin</Badge>
                 </div>
                 <p className="text-xs text-zinc-500 truncate">
-                  {ADMIN_PROFILE.email}
+                  {adminEmail}
                 </p>
               </div>
 
@@ -239,14 +250,15 @@ export function AdminTopbar({
                 <button
                   type="button"
                   role="menuitem"
-                  onClick={() => {
+                  onClick={async () => {
                     setProfileOpen(false);
-                    navigate('/dashboard');
+                    await logout();
+                    navigate('/owner-access', { replace: true });
                   }}
                   className="w-full flex items-center gap-2.5 px-3 py-2 rounded-xl text-sm font-medium text-[#991b1b] hover:bg-red-50 transition-colors cursor-pointer"
                 >
-                  <ArrowLeftRight className="h-4 w-4" />
-                  <span>Customer Dashboard</span>
+                  <LogOut className="h-4 w-4" />
+                  <span>Log out</span>
                 </button>
               </div>
             </div>

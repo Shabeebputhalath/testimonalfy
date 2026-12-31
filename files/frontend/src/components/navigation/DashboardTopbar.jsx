@@ -12,18 +12,29 @@ import {
 } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import { NavLink, useLocation, useNavigate } from 'react-router-dom';
+import { useAuth } from '../../hooks/useAuth';
 import { Badge, BrandLogo } from '../ui';
 import {
   DASHBOARD_NAV_ITEMS,
   getDashboardPageMeta,
-  PLACEHOLDER_USER,
 } from './navConfig';
+
+function makeInitials(name = '') {
+  const parts = String(name).trim().split(/\s+/).filter(Boolean).slice(0, 2);
+  return parts.map((p) => p[0].toUpperCase()).join('') || 'U';
+}
+
+function formatPlanLabel(plan = 'free') {
+  const normalized = String(plan || 'free').toLowerCase();
+  return `${normalized.charAt(0).toUpperCase()}${normalized.slice(1)} Plan`;
+}
 
 export function DashboardTopbar({
   onOpenMobileSidebar,
   searchQuery = '',
   onSearchChange,
 }) {
+  const { user, logout } = useAuth();
   const [profileMenuOpen, setProfileMenuOpen] = useState(false);
   const [notificationsOpen, setNotificationsOpen] = useState(false);
   const [searchOpen, setSearchOpen] = useState(false);
@@ -34,6 +45,10 @@ export function DashboardTopbar({
   const navigate = useNavigate();
 
   const currentPage = getDashboardPageMeta(location.pathname);
+  const userName = user?.name || 'Customer';
+  const userEmail = user?.email || '';
+  const userInitials = makeInitials(userName);
+  const userPlanLabel = formatPlanLabel(user?.plan);
 
   useEffect(() => {
     function handleOutsideClick(event) {
@@ -76,6 +91,12 @@ export function DashboardTopbar({
   function handleNavigateTo(path) {
     setProfileMenuOpen(false);
     navigate(path);
+  }
+
+  function handleLogout() {
+    setProfileMenuOpen(false);
+    logout();
+    navigate('/login', { replace: true });
   }
 
   const showSearchField = searchOpen || Boolean(searchQuery);
@@ -199,18 +220,10 @@ export function DashboardTopbar({
                 <div className="py-2 space-y-2 text-left">
                   <div className="rounded-xl bg-[#fffafa] border border-red-100/70 p-2.5">
                     <p className="text-xs font-semibold text-[#111827]">
-                      New 5-star testimonial received
+                      Workspace connected
                     </p>
                     <p className="text-[11px] text-zinc-500 mt-0.5">
-                      Maya Lin submitted a review on Acme SaaS · 12m ago
-                    </p>
-                  </div>
-                  <div className="rounded-xl bg-[#fffafa] border border-red-100/70 p-2.5">
-                    <p className="text-xs font-semibold text-[#111827]">
-                      Minimal Card widget trending
-                    </p>
-                    <p className="text-[11px] text-zinc-500 mt-0.5">
-                      +1.4k impressions added across embedded pages today
+                      Signed in as {userName} ({userPlanLabel}).
                     </p>
                   </div>
                 </div>
@@ -232,7 +245,7 @@ export function DashboardTopbar({
               className="flex items-center gap-1.5 h-10 pl-1 pr-2.5 rounded-full bg-white border border-red-100/80 hover:border-red-200 transition-all cursor-pointer shadow-2xs focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#dc2626]/40"
             >
               <span className="h-8 w-8 rounded-full bg-gradient-to-b from-[#ef4444] to-[#dc2626] text-white text-xs font-semibold flex items-center justify-center shadow-xs shrink-0">
-                {PLACEHOLDER_USER.initials}
+                {userInitials}
               </span>
               <ChevronDown
                 className={`h-3.5 w-3.5 text-zinc-400 transition-transform duration-150 ${
@@ -250,12 +263,12 @@ export function DashboardTopbar({
                 <div className="px-4 py-2.5 border-b border-red-50 space-y-1">
                   <div className="flex items-center justify-between gap-2">
                     <p className="text-sm font-semibold text-[#111827] truncate">
-                      {PLACEHOLDER_USER.name}
+                      {userName}
                     </p>
-                    <Badge variant="brand">{PLACEHOLDER_USER.planLabel}</Badge>
+                    <Badge variant="brand">{userPlanLabel}</Badge>
                   </div>
                   <p className="text-xs text-zinc-500 truncate">
-                    {PLACEHOLDER_USER.email}
+                    {userEmail}
                   </p>
                 </div>
 
@@ -287,22 +300,24 @@ export function DashboardTopbar({
                     <Settings className="h-4 w-4 text-zinc-400" />
                     <span>Settings</span>
                   </button>
-                  <button
-                    type="button"
-                    role="menuitem"
-                    onClick={() => handleNavigateTo('/admin')}
-                    className="w-full flex items-center gap-2.5 px-3 py-2 rounded-xl text-sm text-zinc-700 hover:bg-red-50/70 hover:text-[#dc2626] transition-colors cursor-pointer"
-                  >
-                    <ShieldCheck className="h-4 w-4 text-zinc-400" />
-                    <span>Super Admin</span>
-                  </button>
+                  {user?.role === 'admin' && (
+                    <button
+                      type="button"
+                      role="menuitem"
+                      onClick={() => handleNavigateTo('/admin')}
+                      className="w-full flex items-center gap-2.5 px-3 py-2 rounded-xl text-sm text-zinc-700 hover:bg-red-50/70 hover:text-[#dc2626] transition-colors cursor-pointer"
+                    >
+                      <ShieldCheck className="h-4 w-4 text-zinc-400" />
+                      <span>Super Admin</span>
+                    </button>
+                  )}
                 </div>
 
                 <div className="mx-1.5 pt-1.5 mt-1 border-t border-red-50">
                   <button
                     type="button"
                     role="menuitem"
-                    onClick={() => setProfileMenuOpen(false)}
+                    onClick={handleLogout}
                     className="w-full flex items-center gap-2.5 px-3 py-2 rounded-xl text-sm font-medium text-[#b91c1c] hover:bg-red-50 transition-colors cursor-pointer"
                   >
                     <LogOut className="h-4 w-4" />

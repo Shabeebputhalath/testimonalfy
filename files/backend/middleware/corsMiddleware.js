@@ -31,5 +31,6 @@ export const appCors = cors((req, callback) => {
  */
 export const publicEmbedCors = cors({
   origin: '*',
+  credentials: false,
   methods: ['GET', 'OPTIONS'],
 });

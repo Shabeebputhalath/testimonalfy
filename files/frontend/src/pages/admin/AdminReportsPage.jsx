@@ -1,91 +1,116 @@
-import { Activity, Calendar } from 'lucide-react';
-import { useMemo, useState } from 'react';
-import {
-  AdminPairedBarChart,
-  AdminRingBudgetChart,
-  AdminWidgetUsageChart,
-} from '../../components/admin/AdminCharts';
-import { Badge } from '../../components/ui';
-import {
-  getAdminMetricsSummary,
-  PLATFORM_ACTIVITY_LOGS,
-  PLATFORM_TIME_SERIES,
-} from '../../data/adminData';
-
-const RANGE_LABELS = {
-  '30d': 'Last 30 Days',
-  '90d': 'Last 90 Days',
-  '12m': 'Last 12 Months',
-};
+import { AlertCircle, BarChart3, Info, RefreshCw } from 'lucide-react';
+import { useCallback, useEffect, useState } from 'react';
+import { AdminRingBudgetChart } from '../../components/admin/AdminCharts';
+import { Badge } from '../../components/ui/Badge';
+import { Button } from '../../components/ui/Button';
+import { adminService } from '../../services/adminService';
 
 export function AdminReportsPage() {
-  const [dateRange, setDateRange] = useState('12m');
-  const summary = useMemo(() => getAdminMetricsSummary(), []);
-  const series = PLATFORM_TIME_SERIES[dateRange] || PLATFORM_TIME_SERIES['12m'];
-  const latestPoint = series[series.length - 1];
-  const newSignupsSum = series.reduce((sum, pt) => sum + pt.newSignups, 0);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState('');
+  const [stats, setStats] = useState({
+    totalUsers: 0,
+    activeUsers: 0,
+    inactiveUsers: 0,
+    adminUsers: 0,
+    customerUsers: 0,
+    usersByPlan: { free: 0, pro: 0, studio: 0 },
+  });
+
+  const loadReports = useCallback(async () => {
+    setLoading(true);
+    setError('');
+    try {
+      const response = await adminService.getDashboard();
+      if (response.stats) {
+        setStats(response.stats);
+      }
+    } catch (err) {
+      setError(err.message || 'Unable to load admin reports.');
+    } finally {
+      setLoading(false);
+    }
+  }, []);
+
+  useEffect(() => {
+    loadReports();
+  }, [loadReports]);
+
+  const activeRate = stats.totalUsers
+    ? Math.round((stats.activeUsers / stats.totalUsers) * 100)
+    : 0;
+  const paidCount =
+    (stats.usersByPlan?.pro || 0) + (stats.usersByPlan?.studio || 0);
+  const paidConversion = stats.totalUsers
+    ? Math.round((paidCount / stats.totalUsers) * 100)
+    : 0;
 
   return (
-    <div className="space-y-5 animate-fade-in-up">
-      {/* Date-Range Filter Toolbar */}
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <div className="inline-flex items-center gap-1 rounded-full bg-white border border-red-100 p-1">
-          <Calendar className="h-3.5 w-3.5 text-[#dc2626] ml-2.5 mr-1" />
-          {[
-            { id: '30d', label: 'Last 30 Days' },
-            { id: '90d', label: 'Last 90 Days' },
-            { id: '12m', label: 'Last 12 Months' },
-          ].map((option) => (
-            <button
-              key={option.id}
-              type="button"
-              onClick={() => setDateRange(option.id)}
-              className={`px-3.5 py-1.5 rounded-full text-xs font-semibold transition-colors cursor-pointer ${
-                dateRange === option.id
-                  ? 'bg-[#dc2626] text-white shadow-xs'
-                  : 'text-zinc-500 hover:text-[#dc2626]'
-              }`}
-            >
-              {option.label}
-            </button>
-          ))}
+    <div className="space-y-6">
+      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+        <div>
+          <h1 className="font-[family-name:var(--font-display)] text-2xl sm:text-3xl font-bold tracking-tight text-[#111827]">
+            Platform Reports
+          </h1>
+          <p className="mt-1 text-sm text-zinc-500">
+            Verified account ratios and subscription tier distribution from
+            MongoDB Atlas.
+          </p>
         </div>
 
-        <Badge variant="brand">
-          Window: {RANGE_LABELS[dateRange]} (Sample Analytics)
-        </Badge>
+        <Button
+          type="button"
+          variant="secondary"
+          size="sm"
+          onClick={loadReports}
+          disabled={loading}
+          className="rounded-full border-red-100 self-start sm:self-auto"
+        >
+          <RefreshCw className={`h-3.5 w-3.5 ${loading ? 'animate-spin' : ''}`} />
+          Refresh Metrics
+        </Button>
       </div>
 
-      {/* Period Telemetry KPI Strip */}
-      <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
+      {error && (
+        <div
+          role="alert"
+          className="rounded-2xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-800 flex items-center justify-between gap-3"
+        >
+          <span className="inline-flex items-center gap-2">
+            <AlertCircle className="h-4 w-4 shrink-0" />
+            {error}
+          </span>
+          <Button variant="secondary" size="sm" onClick={loadReports}>
+            Retry
+          </Button>
+        </div>
+      )}
+
+      {/* Real Highlight KPIs */}
+      <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
         {[
           {
-            label: 'New Registrations (Window)',
-            value: newSignupsSum,
-            note: `Total base: ${summary.totalUsers} accounts`,
+            label: 'Total Registered Accounts',
+            value: loading ? '—' : stats.totalUsers.toLocaleString(),
+            note: `${stats.customerUsers} customers · ${stats.adminUsers} admins`,
           },
           {
-            label: 'Widget Creations',
-            value: latestPoint.widgets,
-            note: `${latestPoint.publishedWidgets} published live`,
+            label: 'Active Account Rate',
+            value: loading ? '—' : `${activeRate}%`,
+            note: `${stats.activeUsers} active vs ${stats.inactiveUsers} inactive`,
           },
           {
-            label: 'Cumulative Widget Views',
-            value: latestPoint.views.toLocaleString(),
-            note: 'Verified across customer embeds',
-          },
-          {
-            label: 'MRR Trajectory',
-            value: `₹${latestPoint.mrr.toLocaleString('en-IN')}`,
-            note: `${summary.activeProSubscriptions} Pro · ${summary.activeStudioSubscriptions} Studio`,
+            label: 'Paid Tier Conversion',
+            value: loading ? '—' : `${paidConversion}%`,
+            note: `${paidCount} accounts on Pro or Studio`,
           },
         ].map((item) => (
           <div
             key={item.label}
-            className="rounded-[20px] bg-white border border-red-100/90 p-4 shadow-2xs"
+            className="rounded-[22px] bg-white border border-red-100/90 p-5 shadow-[0_8px_24px_-18px_rgba(220,38,38,0.14)]"
           >
-            <p className="text-[11px] font-medium text-zinc-400">{item.label}</p>
-            <p className="mt-1 font-[family-name:var(--font-display)] text-2xl font-extrabold text-[#111827] tabular-nums">
+            <p className="text-xs font-medium text-zinc-500">{item.label}</p>
+            <p className="mt-2 font-[family-name:var(--font-display)] text-2xl sm:text-3xl font-extrabold text-[#111827] tabular-nums">
               {item.value}
             </p>
             <p className="mt-1.5 text-[11px] text-[#dc2626]">{item.note}</p>
@@ -93,53 +118,41 @@ export function AdminReportsPage() {
         ))}
       </div>
 
-      {/* Row 1: User & Widget Growth + Plan Distribution */}
-      <div className="grid grid-cols-1 lg:grid-cols-[1.68fr_1fr] gap-5">
-        <AdminPairedBarChart
-          range={dateRange}
-          onRangeChange={setDateRange}
-          title="User growth & widget creation"
-        />
+      {/* Plan Distribution Ring + Unavailable Time-Series Notice */}
+      <div className="grid grid-cols-1 lg:grid-cols-[1fr_1.4fr] gap-5">
         <AdminRingBudgetChart
-          title="Plan distribution"
+          title="Live Plan Distribution"
           linkTo="/admin/subscriptions"
-        />
-      </div>
-
-      {/* Row 2: Subscription Revenue Growth + Widget Design Popularity + Activity */}
-      <div className="grid grid-cols-1 lg:grid-cols-3 gap-5">
-        <AdminPairedBarChart
-          range={dateRange}
-          title="Subscription growth (MRR)"
-          metricPair="revenue"
+          usersByPlan={stats.usersByPlan}
+          totalUsers={stats.totalUsers}
         />
 
-        <AdminWidgetUsageChart />
-
-        <div className="rounded-[22px] bg-white border border-red-100/90 p-5 sm:p-6 shadow-[0_8px_24px_-18px_rgba(220,38,38,0.14)] space-y-3">
-          <div className="flex items-center justify-between">
-            <h2 className="font-[family-name:var(--font-display)] text-base sm:text-lg font-bold text-[#111827]">
-              Platform activity
-            </h2>
-            <Activity className="h-4 w-4 text-[#dc2626]" />
+        <div className="rounded-[22px] bg-white border border-red-100/90 p-6 shadow-[0_8px_24px_-18px_rgba(220,38,38,0.14)] flex flex-col justify-between space-y-4">
+          <div className="flex items-center justify-between gap-2">
+            <div className="flex items-center gap-2.5">
+              <span className="h-9 w-9 rounded-full bg-[#fef2f2] border border-red-100 text-[#dc2626] flex items-center justify-center">
+                <BarChart3 className="h-4 w-4" />
+              </span>
+              <h2 className="font-[family-name:var(--font-display)] text-base sm:text-lg font-bold text-[#111827]">
+                Widget &amp; MRR Time-Series Analytics
+              </h2>
+            </div>
+            <Badge variant="neutral">Pending Backend API</Badge>
           </div>
-          <div className="space-y-2.5">
-            {PLATFORM_ACTIVITY_LOGS.map((act) => (
-              <div
-                key={act.id}
-                className="rounded-xl bg-[#fffafa] border border-red-100/70 px-3 py-2.5"
-              >
-                <div className="flex items-center justify-between gap-2">
-                  <p className="text-xs font-semibold text-[#111827]">
-                    {act.title}
-                  </p>
-                  <span className="text-[10px] text-zinc-400 shrink-0">
-                    {act.time}
-                  </span>
-                </div>
-                <p className="text-[11px] text-zinc-500 mt-0.5">{act.detail}</p>
-              </div>
-            ))}
+
+          <p className="text-sm text-zinc-600 leading-relaxed">
+            Historical monthly time-series reports for widget impressions,
+            design popularity, and recurring revenue require dedicated admin
+            aggregation endpoints that are not yet implemented in the backend.
+          </p>
+
+          <div className="rounded-xl bg-[#fffafa] border border-red-100/80 px-4 py-3 text-xs text-zinc-500 flex items-center gap-2">
+            <Info className="h-4 w-4 text-[#dc2626] shrink-0" />
+            All metrics shown on this page are live values from{' '}
+            <code className="px-1 py-0.5 rounded bg-red-50 text-[#991b1b]">
+              GET /api/admin/dashboard
+            </code>
+            .
           </div>
         </div>
       </div>

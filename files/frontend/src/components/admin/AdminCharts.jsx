@@ -159,28 +159,67 @@ export function AdminPairedBarChart({
 export function AdminRingBudgetChart({
   title = 'Subscription mix',
   linkTo = '/admin/subscriptions',
+  usersByPlan = null,
+  totalUsers = null,
 }) {
-  const summary = getAdminMetricsSummary();
-  const tiers = summary.planDistribution;
+  const counts = usersByPlan || { free: 0, pro: 0, studio: 0 };
+  const totalCount =
+    typeof totalUsers === 'number'
+      ? totalUsers
+      : (counts.free || 0) + (counts.pro || 0) + (counts.studio || 0);
+  const safeTotal = Math.max(totalCount, 1);
+
+  const tiers = [
+    {
+      id: 'free',
+      name: 'Free Plan',
+      subscribers: counts.free || 0,
+      percent: totalCount
+        ? Math.round(((counts.free || 0) / safeTotal) * 100)
+        : 0,
+      color: '#fecaca',
+    },
+    {
+      id: 'pro',
+      name: 'Pro Plan',
+      subscribers: counts.pro || 0,
+      percent: totalCount
+        ? Math.round(((counts.pro || 0) / safeTotal) * 100)
+        : 0,
+      color: '#dc2626',
+    },
+    {
+      id: 'studio',
+      name: 'Studio Plan',
+      subscribers: counts.studio || 0,
+      percent: totalCount
+        ? Math.round(((counts.studio || 0) / safeTotal) * 100)
+        : 0,
+      color: '#7f1d1d',
+    },
+  ];
+
   const [hoveredId, setHoveredId] = useState('pro');
   const radius = 56;
   const circumference = 2 * Math.PI * radius;
 
   let offsetCursor = 0;
-  const segments = tiers.map((tier) => {
-    const gap = 8;
-    const rawLength = (tier.percent / 100) * circumference;
-    const length = Math.max(8, rawLength - gap);
-    const segmentOffset = offsetCursor;
-    offsetCursor += rawLength;
-    return {
-      ...tier,
-      length,
-      segmentOffset,
-    };
-  });
+  const segments = tiers
+    .filter((tier) => tier.subscribers > 0)
+    .map((tier) => {
+      const gap = 8;
+      const rawLength = (tier.percent / 100) * circumference;
+      const length = Math.max(8, rawLength - gap);
+      const segmentOffset = offsetCursor;
+      offsetCursor += rawLength;
+      return {
+        ...tier,
+        length,
+        segmentOffset,
+      };
+    });
 
-  const activeTier = tiers.find((t) => t.id === hoveredId) || tiers[1];
+  const activeTier = tiers.find((t) => t.id === hoveredId) || tiers[0];
 
   return (
     <div
@@ -274,7 +313,7 @@ export function AdminRingBudgetChart({
               Accounts
             </span>
             <span className="font-[family-name:var(--font-display)] text-lg font-extrabold text-[#111827] leading-tight">
-              {summary.totalUsers}
+              {totalCount}
             </span>
           </div>
         </div>

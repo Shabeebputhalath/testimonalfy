@@ -1,318 +1,442 @@
 import {
   Activity,
+  AlertCircle,
   ArrowUpRight,
-  Blocks,
-  Calendar,
-  ChevronDown,
   ChevronRight,
   CreditCard,
-  FolderKanban,
-  LayoutGrid,
-  Plus,
+  Info,
+  RefreshCw,
+  ShieldCheck,
+  UserCheck,
   Users,
 } from 'lucide-react';
-import { useMemo, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { Link, useNavigate, useOutletContext } from 'react-router-dom';
-import {
-  AdminPairedBarChart,
-  AdminRingBudgetChart,
-  AdminWidgetUsageChart,
-} from '../../components/admin/AdminCharts';
-import { Badge } from '../../components/ui';
-import {
-  enrichAdminUsers,
-  getAdminMetricsSummary,
-  PLATFORM_ACTIVITY_LOGS,
-} from '../../data/adminData';
+import { AdminRingBudgetChart } from '../../components/admin/AdminCharts';
+import { Badge } from '../../components/ui/Badge';
+import { Button } from '../../components/ui/Button';
+import { adminService } from '../../services/adminService';
+import { formatShortDate, makeInitials } from '../../utils/workspaceHelpers';
+
+function formatPlanLabel(plan) {
+  if (!plan) return 'Free';
+  return plan.charAt(0).toUpperCase() + plan.slice(1);
+}
 
 export function AdminOverviewPage() {
-  const outletContext = useOutletContext() || {};
-  const searchQuery = (outletContext.searchQuery || '').trim().toLowerCase();
-  const [chartRange, setChartRange] = useState('12m');
-  const [planFilter, setPlanFilter] = useState('All plans');
+  const { globalSearch } = useOutletContext() || { globalSearch: '' };
   const navigate = useNavigate();
 
-  const summary = useMemo(() => getAdminMetricsSummary(), []);
-  const allUsers = useMemo(() => enrichAdminUsers(), []);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState('');
+  const [stats, setStats] = useState({
+    totalUsers: 0,
+    activeUsers: 0,
+    inactiveUsers: 0,
+    adminUsers: 0,
+    customerUsers: 0,
+    usersByPlan: { free: 0, pro: 0, studio: 0 },
+  });
+  const [recentRegistrations, setRecentRegistrations] = useState([]);
 
-  const kpis = [
+  const loadDashboard = useCallback(async () => {
+    setLoading(true);
+    setError('');
+    try {
+      const response = await adminService.getDashboard();
+      if (response.stats) {
+        setStats(response.stats);
+      }
+      setRecentRegistrations(
+        Array.isArray(response.recentRegistrations)
+          ? response.recentRegistrations
+          : [],
+      );
+    } catch (err) {
+      setError(err.message || 'Unable to load admin dashboard metrics.');
+    } finally {
+      setLoading(false);
+    }
+  }, []);
+
+  useEffect(() => {
+    loadDashboard();
+  }, [loadDashboard]);
+
+  const query = (globalSearch || '').trim().toLowerCase();
+  const visibleRecentUsers = recentRegistrations.filter((user) => {
+    if (!query) return true;
+    return (
+      user.name?.toLowerCase().includes(query) ||
+      user.email?.toLowerCase().includes(query) ||
+      user.plan?.toLowerCase().includes(query)
+    );
+  });
+
+  const paidSubscribers =
+    (stats.usersByPlan?.pro || 0) + (stats.usersByPlan?.studio || 0);
+
+  const kpiCards = [
     {
       label: 'Total Registered Users',
-      value: summary.totalUsers,
-      badge: `${summary.activeUsers} active`,
-      note: 'Verified tenant accounts',
-      to: '/admin/users',
+      value: loading ? '—' : stats.totalUsers.toLocaleString(),
+      detail: `${stats.customerUsers} customers · ${stats.adminUsers} admins`,
+      icon: Users,
+      link: '/admin/users',
     },
     {
-      label: 'Total Projects',
-      value: summary.totalProjects,
-      badge: `${summary.activeProjects} active`,
-      note: 'Connected domains & sites',
-      to: '/admin/projects',
+      label: 'Active Accounts',
+      value: loading ? '—' : stats.activeUsers.toLocaleString(),
+      detail: `${stats.inactiveUsers} inactive accounts`,
+      icon: UserCheck,
+      link: '/admin/users',
     },
     {
-      label: 'Total Widgets',
-      value: summary.totalWidgets,
-      badge: `${summary.publishedWidgets} published`,
-      note: `${summary.totalWidgetViews.toLocaleString()} total views`,
-      to: '/admin/widgets',
+      label: 'Customer Accounts',
+      value: loading ? '—' : stats.customerUsers.toLocaleString(),
+      detail: 'Authenticated customer workspaces',
+      icon: ShieldCheck,
+      link: '/admin/users',
     },
     {
-      label: 'Demo MRR & Paid Plans',
-      value: `₹${summary.mrrInr.toLocaleString('en-IN')}`,
-      badge: `${summary.activeSubscriptionsCount} active subs`,
-      note: `${summary.activeProSubscriptions} Pro · ${summary.activeStudioSubscriptions} Studio`,
-      to: '/admin/subscriptions',
+      label: 'Paid Tier Accounts',
+      value: loading ? '—' : paidSubscribers.toLocaleString(),
+      detail: `${stats.usersByPlan?.pro || 0} Pro · ${stats.usersByPlan?.studio || 0} Studio`,
+      icon: CreditCard,
+      link: '/admin/subscriptions',
     },
   ];
 
-  const recentRegistrations = useMemo(() => {
-    return allUsers
-      .filter((u) => {
-        const matchesPlan =
-          planFilter === 'All plans' || u.plan === planFilter;
-        const matchesSearch =
-          !searchQuery ||
-          u.name.toLowerCase().includes(searchQuery) ||
-          u.email.toLowerCase().includes(searchQuery) ||
-          u.company.toLowerCase().includes(searchQuery);
-        return matchesPlan && matchesSearch;
-      })
-      .slice(0, 5);
-  }, [allUsers, planFilter, searchQuery]);
-
   return (
-    <div className="space-y-5 animate-fade-in-up">
-      {/* Toolbar & Quick Management Actions */}
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <div className="flex items-center gap-2">
-          <span className="h-9 w-9 rounded-full border border-red-100 bg-white text-zinc-600 flex items-center justify-center">
-            <Calendar className="h-4 w-4 text-[#dc2626]" />
-          </span>
-          <button
-            type="button"
-            onClick={() =>
-              setChartRange((prev) =>
-                prev === '12m' ? '30d' : prev === '30d' ? '90d' : '12m',
-              )
-            }
-            className="h-9 px-4 rounded-full border border-red-100 bg-white text-xs font-semibold text-[#111827] hover:border-red-200 hover:text-[#dc2626] transition-colors cursor-pointer"
-          >
-            {chartRange === '30d'
-              ? 'Last 30 days'
-              : chartRange === '90d'
-                ? 'Last 90 days'
-                : 'Last 12 months'}
-          </button>
+    <div className="space-y-6">
+      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+        <div>
+          <h1 className="font-[family-name:var(--font-display)] text-2xl sm:text-3xl font-bold tracking-tight text-[#111827]">
+            Admin Overview
+          </h1>
+          <p className="mt-1 text-sm text-zinc-500">
+            Live platform user counts and subscription tier breakdown from
+            MongoDB Atlas.
+          </p>
         </div>
 
-        <div className="flex flex-wrap items-center gap-2">
-          <Link
-            to="/admin/projects"
-            className="inline-flex items-center gap-1.5 h-9 px-3.5 rounded-full border border-red-100 bg-white text-xs font-semibold text-[#111827] hover:border-red-200 hover:text-[#dc2626]"
-          >
-            <FolderKanban className="h-3.5 w-3.5 text-[#dc2626]" />
-            <span>Projects</span>
-          </Link>
-          <Link
-            to="/admin/widgets"
-            className="inline-flex items-center gap-1.5 h-9 px-3.5 rounded-full border border-red-100 bg-white text-xs font-semibold text-[#111827] hover:border-red-200 hover:text-[#dc2626]"
-          >
-            <LayoutGrid className="h-3.5 w-3.5 text-[#dc2626]" />
-            <span>Widgets</span>
-          </Link>
-          <Link
-            to="/admin/subscriptions"
-            className="inline-flex items-center gap-1.5 h-9 px-3.5 rounded-full border border-red-100 bg-white text-xs font-semibold text-[#111827] hover:border-red-200 hover:text-[#dc2626]"
-          >
-            <CreditCard className="h-3.5 w-3.5 text-[#dc2626]" />
-            <span>Subscriptions</span>
-          </Link>
-          <button
+        <div className="flex flex-wrap items-center gap-2.5">
+          <Button
             type="button"
+            variant="secondary"
+            size="sm"
+            onClick={loadDashboard}
+            disabled={loading}
+            className="rounded-full border-red-100"
+          >
+            <RefreshCw
+              className={`h-3.5 w-3.5 ${loading ? 'animate-spin' : ''}`}
+            />
+            Refresh
+          </Button>
+          <Button
+            type="button"
+            size="sm"
             onClick={() => navigate('/admin/users')}
-            className="inline-flex items-center gap-1.5 h-9 px-4 rounded-full bg-gradient-to-b from-[#ef4444] to-[#dc2626] text-white text-xs font-semibold shadow-[0_10px_22px_-6px_rgba(220,38,38,0.45)] hover:brightness-105 cursor-pointer"
+            className="rounded-full shadow-[0_10px_24px_-10px_rgba(220,38,38,0.55)]"
           >
-            <Plus className="h-3.5 w-3.5" />
-            <span>Manage users</span>
-          </button>
+            View All Users
+          </Button>
         </div>
       </div>
 
-      {/* Row 1: 4 Coherent Admin KPI Cards */}
+      {error && (
+        <div
+          role="alert"
+          className="rounded-2xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-800 flex items-center justify-between gap-3"
+        >
+          <span className="inline-flex items-center gap-2">
+            <AlertCircle className="h-4 w-4 shrink-0" />
+            {error}
+          </span>
+          <Button variant="secondary" size="sm" onClick={loadDashboard}>
+            Retry
+          </Button>
+        </div>
+      )}
+
+      {/* 4 Real KPI Cards */}
       <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
-        {kpis.map((kpi, idx) => (
-          <div
-            key={kpi.label}
-            style={{ animationDelay: `${40 + idx * 50}ms` }}
-            className="rounded-[22px] bg-white border border-red-100/90 p-5 shadow-[0_8px_24px_-18px_rgba(220,38,38,0.14)] hover:-translate-y-1 hover:border-red-200 transition-all duration-300 animate-hero-card"
-          >
-            <div className="flex items-center justify-between gap-2">
-              <span className="text-[13px] font-semibold text-[#111827] truncate">
-                {kpi.label}
-              </span>
-              <Link
-                to={kpi.to}
-                aria-label={`Open ${kpi.label}`}
-                className="h-8 w-8 rounded-full border border-red-100 bg-white text-zinc-600 flex items-center justify-center hover:border-[#dc2626] hover:text-[#dc2626] transition-colors shrink-0"
-              >
-                <ArrowUpRight className="h-3.5 w-3.5" />
-              </Link>
-            </div>
+        {kpiCards.map((card, index) => {
+          const Icon = card.icon;
+          return (
+            <Link
+              key={card.label}
+              to={card.link}
+              className="group relative rounded-[22px] bg-white border border-red-100/90 p-5 shadow-[0_8px_24px_-18px_rgba(220,38,38,0.16)] hover:border-red-300 hover:-translate-y-0.5 transition-all duration-300 animate-hero-card"
+              style={{ animationDelay: `${index * 45}ms` }}
+            >
+              <div className="flex items-start justify-between gap-3">
+                <div>
+                  <p className="text-[13px] font-semibold text-[#111827]">
+                    {card.label}
+                  </p>
+                  <p className="mt-2 font-[family-name:var(--font-display)] text-2xl sm:text-3xl font-extrabold tracking-tight text-[#111827] tabular-nums">
+                    {card.value}
+                  </p>
+                </div>
+                <span className="h-9 w-9 rounded-full border border-red-100 bg-[#fff7f7] text-[#dc2626] flex items-center justify-center shrink-0 group-hover:bg-[#dc2626] group-hover:text-white group-hover:border-[#dc2626] transition-colors">
+                  <ArrowUpRight className="h-4 w-4" />
+                </span>
+              </div>
 
-            <div className="mt-3 font-[family-name:var(--font-display)] text-[26px] sm:text-[28px] font-extrabold tracking-tight text-[#111827] tabular-nums leading-none">
-              {kpi.value}
-            </div>
-
-            <div className="mt-3.5 flex items-center gap-2 text-[11px]">
-              <span className="inline-flex items-center rounded-full bg-red-50 border border-red-100 px-2 py-0.5 font-semibold text-[#dc2626]">
-                {kpi.badge}
-              </span>
-              <span className="text-zinc-400 truncate">{kpi.note}</span>
-            </div>
-          </div>
-        ))}
+              <div className="mt-4 flex items-center gap-2 text-xs">
+                <span className="inline-flex h-5 w-5 items-center justify-center rounded-full bg-[#fef2f2] text-[#dc2626]">
+                  <Icon className="h-3 w-3" />
+                </span>
+                <span className="text-zinc-500">{card.detail}</span>
+              </div>
+            </Link>
+          );
+        })}
       </div>
 
-      {/* Row 2: User Growth Chart (Left) + Subscription Mix Ring Chart (Right) */}
+      {/* Row 1: Tier Breakdown Summary + Real Plan Distribution Ring */}
       <div className="grid grid-cols-1 lg:grid-cols-[1.68fr_1fr] gap-5">
-        <AdminPairedBarChart
-          range={chartRange}
-          onRangeChange={setChartRange}
-          title="User & widget growth"
-        />
+        <div className="rounded-[22px] bg-white border border-red-100/90 p-5 sm:p-6 shadow-[0_8px_24px_-18px_rgba(220,38,38,0.14)] flex flex-col justify-between space-y-5">
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <div>
+              <h2 className="font-[family-name:var(--font-display)] text-base sm:text-lg font-bold text-[#111827]">
+                Account &amp; Plan Telemetry
+              </h2>
+              <p className="text-[11px] text-zinc-400">
+                Real-time totals aggregated from registered user records
+              </p>
+            </div>
+            <Badge variant="brand">Live MongoDB Data</Badge>
+          </div>
+
+          <div className="space-y-4">
+            {[
+              {
+                label: 'Free Plan Accounts',
+                count: stats.usersByPlan?.free || 0,
+                color: '#fca5a5',
+              },
+              {
+                label: 'Pro Plan Accounts',
+                count: stats.usersByPlan?.pro || 0,
+                color: '#dc2626',
+              },
+              {
+                label: 'Studio Plan Accounts',
+                count: stats.usersByPlan?.studio || 0,
+                color: '#7f1d1d',
+              },
+            ].map((row) => {
+              const pct = stats.totalUsers
+                ? Math.round((row.count / stats.totalUsers) * 100)
+                : 0;
+              return (
+                <div key={row.label} className="space-y-1.5">
+                  <div className="flex items-center justify-between text-xs">
+                    <span className="font-semibold text-[#111827]">
+                      {row.label}
+                    </span>
+                    <span className="text-zinc-500 tabular-nums">
+                      {loading ? '—' : `${row.count} accounts (${pct}%)`}
+                    </span>
+                  </div>
+                  <div className="h-3 w-full rounded-full bg-[#fef2f2] overflow-hidden">
+                    <div
+                      className="h-full rounded-full transition-all duration-500"
+                      style={{
+                        width: `${Math.max(row.count > 0 ? 4 : 0, pct)}%`,
+                        backgroundColor: row.color,
+                      }}
+                    />
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+
+          <div className="rounded-xl bg-[#fffafa] border border-red-100/80 px-3.5 py-2.5 text-xs text-zinc-500 flex items-start gap-2">
+            <Info className="h-4 w-4 text-[#dc2626] shrink-0 mt-0.5" />
+            <span>
+              Global project, widget view, and MRR telemetry endpoints are not
+              yet added to the admin backend; this panel shows only verified
+              database user metrics.
+            </span>
+          </div>
+        </div>
+
         <AdminRingBudgetChart
-          title="Subscription distribution"
+          title="Plan distribution"
           linkTo="/admin/subscriptions"
+          usersByPlan={stats.usersByPlan}
+          totalUsers={stats.totalUsers}
         />
       </div>
 
-      {/* Row 3: Recent Registrations + Widget Usage + Recent Platform Activity */}
-      <div className="grid grid-cols-1 lg:grid-cols-[1.4fr_1fr] gap-5">
-        <div className="rounded-[22px] bg-white border border-red-100/90 p-5 sm:p-6 shadow-[0_8px_24px_-18px_rgba(220,38,38,0.14)]">
-          <div className="flex flex-wrap items-center justify-between gap-3 pb-4">
-            <div className="flex items-center gap-2">
-              <span className="h-8 w-8 rounded-full bg-[#fef2f2] border border-red-100 text-[#dc2626] flex items-center justify-center">
-                <Users className="h-4 w-4" />
-              </span>
-              <h2 className="font-[family-name:var(--font-display)] text-base sm:text-lg font-bold text-[#111827]">
-                Recent registrations
-              </h2>
-            </div>
-
-            <div className="flex items-center gap-2">
-              <button
-                type="button"
-                onClick={() =>
-                  setPlanFilter((prev) =>
-                    prev === 'All plans'
-                      ? 'Pro'
-                      : prev === 'Pro'
-                        ? 'Studio'
-                        : 'All plans',
-                  )
-                }
-                className="inline-flex items-center gap-1.5 h-8 px-3 rounded-full border border-red-100 bg-white text-[11px] font-semibold text-zinc-700 hover:border-red-200 hover:text-[#dc2626] cursor-pointer"
-              >
-                <span>{planFilter}</span>
-                <ChevronDown className="h-3 w-3" />
-              </button>
-
-              <Link
-                to="/admin/users"
-                className="inline-flex items-center gap-1 h-8 px-3 rounded-full border border-red-100 bg-white text-[11px] font-semibold text-zinc-700 hover:border-red-200 hover:text-[#dc2626]"
-              >
-                <span>See all</span>
-                <ChevronRight className="h-3 w-3" />
-              </Link>
-            </div>
+      {/* Row 2: Recent Registrations + Platform Coverage */}
+      <div className="grid grid-cols-1 lg:grid-cols-[1.68fr_1fr] gap-5">
+        <div
+          className="rounded-[22px] bg-white border border-red-100/90 p-5 sm:p-6 shadow-[0_8px_24px_-18px_rgba(220,38,38,0.14)] animate-hero-card"
+          style={{ animationDelay: '160ms' }}
+        >
+          <div className="flex flex-wrap items-center justify-between gap-3 mb-4">
+            <h2 className="font-[family-name:var(--font-display)] text-base sm:text-lg font-bold text-[#111827]">
+              Recent Registrations
+            </h2>
+            <Link
+              to="/admin/users"
+              className="inline-flex items-center gap-1 h-8 px-3 rounded-full border border-red-100 bg-white text-[11px] font-semibold text-[#991b1b] hover:border-[#dc2626] transition-colors"
+            >
+              See all
+              <ChevronRight className="h-3.5 w-3.5" />
+            </Link>
           </div>
 
           <div className="overflow-x-auto">
             <table className="w-full text-left border-separate border-spacing-y-1 min-w-[540px]">
               <thead>
                 <tr className="bg-[#fef2f2] text-[10.5px] font-semibold uppercase tracking-wider text-zinc-500">
-                  <th className="py-2.5 pl-4 pr-3 rounded-l-xl">Account</th>
-                  <th className="py-2.5 px-3">Projects</th>
+                  <th className="py-2.5 pl-4 pr-3 rounded-l-xl">User</th>
+                  <th className="py-2.5 px-3">Role</th>
                   <th className="py-2.5 px-3">Plan</th>
                   <th className="py-2.5 px-3">Status</th>
                   <th className="py-2.5 pl-3 pr-4 rounded-r-xl text-right">
-                    Registered
+                    Joined
                   </th>
                 </tr>
               </thead>
               <tbody className="text-[13px]">
-                {recentRegistrations.map((user) => (
-                  <tr key={user.id} className="hover:bg-[#fffafa]">
-                    <td className="py-3 pl-4 pr-3 whitespace-nowrap">
-                      <div className="font-semibold text-[#111827]">
-                        {user.name}
-                      </div>
-                      <div className="text-[11px] text-zinc-400">
-                        {user.company}
-                      </div>
-                    </td>
-                    <td className="py-3 px-3 text-zinc-600 tabular-nums">
-                      {user.projectsCount}
-                    </td>
-                    <td className="py-3 px-3 whitespace-nowrap">
-                      <Badge
-                        variant={user.plan === 'Free' ? 'neutral' : 'brand'}
-                      >
-                        {user.plan}
-                      </Badge>
-                    </td>
-                    <td className="py-3 px-3 whitespace-nowrap">
-                      <Badge
-                        variant={
-                          user.status === 'Active' ? 'success' : 'neutral'
-                        }
-                      >
-                        {user.status}
-                      </Badge>
-                    </td>
-                    <td className="py-3 pl-3 pr-4 text-right text-zinc-500 tabular-nums whitespace-nowrap">
-                      {user.registeredAt}
+                {loading ? (
+                  <tr>
+                    <td
+                      colSpan={5}
+                      className="py-8 text-center text-xs text-zinc-400"
+                    >
+                      Loading recent registrations...
                     </td>
                   </tr>
-                ))}
+                ) : visibleRecentUsers.length === 0 ? (
+                  <tr>
+                    <td
+                      colSpan={5}
+                      className="py-8 text-center text-xs text-zinc-400"
+                    >
+                      No registered accounts found matching your filter.
+                    </td>
+                  </tr>
+                ) : (
+                  visibleRecentUsers.map((user) => (
+                    <tr
+                      key={user.id}
+                      onClick={() => navigate('/admin/users')}
+                      className="group cursor-pointer hover:bg-[#fffafa] transition-colors"
+                    >
+                      <td className="py-3 pl-4 pr-3 whitespace-nowrap">
+                        <div className="flex items-center gap-2.5">
+                          <span className="h-8 w-8 rounded-full bg-[#fef2f2] border border-red-100 text-[#dc2626] text-[11px] font-bold flex items-center justify-center shrink-0">
+                            {makeInitials(user.name)}
+                          </span>
+                          <div>
+                            <div className="font-semibold text-[#111827] leading-tight">
+                              {user.name}
+                            </div>
+                            <div className="text-[11px] text-zinc-400">
+                              {user.email}
+                            </div>
+                          </div>
+                        </div>
+                      </td>
+                      <td className="py-3 px-3 whitespace-nowrap capitalize text-xs text-zinc-600">
+                        {user.role}
+                      </td>
+                      <td className="py-3 px-3 whitespace-nowrap">
+                        <Badge
+                          variant={user.plan === 'free' ? 'neutral' : 'brand'}
+                        >
+                          {formatPlanLabel(user.plan)}
+                        </Badge>
+                      </td>
+                      <td className="py-3 px-3 whitespace-nowrap">
+                        <Badge
+                          variant={user.isActive ? 'success' : 'neutral'}
+                        >
+                          {user.isActive ? 'Active' : 'Inactive'}
+                        </Badge>
+                      </td>
+                      <td className="py-3 pl-3 pr-4 text-right text-zinc-500 tabular-nums whitespace-nowrap">
+                        {formatShortDate(user.createdAt)}
+                      </td>
+                    </tr>
+                  ))
+                )}
               </tbody>
             </table>
           </div>
         </div>
 
-        <div className="space-y-5">
-          <AdminWidgetUsageChart />
-
-          {/* Recent Platform Activity */}
-          <div className="rounded-[22px] bg-white border border-red-100/90 p-5 shadow-[0_8px_24px_-18px_rgba(220,38,38,0.14)] space-y-3">
-            <div className="flex items-center justify-between">
-              <h2 className="font-[family-name:var(--font-display)] text-base font-bold text-[#111827]">
-                Recent platform activity
+        <div
+          className="rounded-[22px] bg-white border border-red-100/90 p-5 sm:p-6 shadow-[0_8px_24px_-18px_rgba(220,38,38,0.14)] flex flex-col justify-between animate-hero-card"
+          style={{ animationDelay: '200ms' }}
+        >
+          <div className="flex items-center justify-between gap-2 mb-4">
+            <div className="flex items-center gap-2">
+              <span className="h-8 w-8 rounded-full bg-[#fef2f2] border border-red-100 text-[#dc2626] flex items-center justify-center">
+                <Activity className="h-4 w-4" />
+              </span>
+              <h2 className="font-[family-name:var(--font-display)] text-base sm:text-lg font-bold text-[#111827]">
+                Admin API Modules
               </h2>
-              <Activity className="h-4 w-4 text-[#dc2626]" />
             </div>
+          </div>
 
-            <div className="space-y-2.5">
-              {PLATFORM_ACTIVITY_LOGS.slice(0, 4).map((act) => (
-                <div
-                  key={act.id}
-                  className="rounded-xl bg-[#fffafa] border border-red-100/70 px-3.5 py-2.5 flex items-start justify-between gap-2"
-                >
-                  <div className="min-w-0">
-                    <p className="text-xs font-semibold text-[#111827]">
-                      {act.title}
-                    </p>
-                    <p className="text-[11px] text-zinc-500 truncate">
-                      {act.detail}
-                    </p>
-                  </div>
-                  <span className="text-[10px] text-zinc-400 shrink-0">
-                    {act.time}
-                  </span>
+          <div className="space-y-3">
+            {[
+              {
+                name: 'Overview & Plan Telemetry',
+                status: 'Connected',
+                endpoint: 'GET /api/admin/dashboard',
+                to: '/admin',
+              },
+              {
+                name: 'User Directory & Lookup',
+                status: 'Connected',
+                endpoint: 'GET /api/admin/users',
+                to: '/admin/users',
+              },
+              {
+                name: 'Admin Projects Directory',
+                status: 'Unavailable',
+                endpoint: 'Pending backend admin endpoint',
+                to: '/admin/projects',
+              },
+              {
+                name: 'Admin Widgets Directory',
+                status: 'Unavailable',
+                endpoint: 'Pending backend admin endpoint',
+                to: '/admin/widgets',
+              },
+            ].map((item) => (
+              <Link
+                key={item.name}
+                to={item.to}
+                className="flex items-center justify-between gap-3 rounded-xl bg-[#fffafa] border border-red-100/80 px-3.5 py-2.5 hover:border-red-200 transition-colors"
+              >
+                <div className="min-w-0">
+                  <p className="text-xs font-semibold text-[#111827] truncate">
+                    {item.name}
+                  </p>
+                  <p className="text-[11px] text-zinc-400 truncate">
+                    {item.endpoint}
+                  </p>
                 </div>
-              ))}
-            </div>
+                <Badge
+                  variant={item.status === 'Connected' ? 'brand' : 'neutral'}
+                >
+                  {item.status}
+                </Badge>
+              </Link>
+            ))}
           </div>
         </div>
       </div>

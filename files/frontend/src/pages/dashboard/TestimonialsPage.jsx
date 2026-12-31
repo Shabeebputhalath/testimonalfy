@@ -10,182 +10,278 @@ import {
   Trash2,
   X,
 } from 'lucide-react';
-import { useMemo, useState } from 'react';
-import { useOutletContext, useSearchParams } from 'react-router-dom';
+import { useCallback, useEffect, useMemo, useState } from 'react';
+import {
+  Link,
+  useOutletContext,
+  useSearchParams,
+} from 'react-router-dom';
 import { StarRow } from '../../components/marketing/TestimonialCardPreview';
-import { Badge, Button, Input } from '../../components/ui';
 import { DashboardPageHeader } from '../../components/navigation/DashboardPageHeader';
-import { getCustomerWorkspaceData } from '../../data/dashboardData';
+import { Badge, Button, Input } from '../../components/ui';
+import { testimonialService } from '../../services/testimonialService';
+import {
+  fetchAllCustomerWorkspace,
+  formatShortDate,
+  makeInitials,
+} from '../../utils/workspaceHelpers';
 
-const SOURCES = ['Web Form', 'Direct Email', 'G2 Review', 'Twitter / X', 'CSV Import'];
-
-function makeInitials(name) {
-  return name
-    .trim()
-    .split(/\s+/)
-    .slice(0, 2)
-    .map((p) => p[0]?.toUpperCase() || '')
-    .join('');
-}
+const EMPTY_FORM = {
+  customerName: '',
+  customerEmail: '',
+  customerRole: '',
+  company: '',
+  avatarUrl: '',
+  projectId: '',
+  rating: 5,
+  status: 'published',
+  content: '',
+};
 
 export function TestimonialsPage() {
   const outletContext = useOutletContext() || {};
   const globalSearch = (outletContext.searchQuery || '').trim().toLowerCase();
   const [searchParams, setSearchParams] = useSearchParams();
-  const workspace = useMemo(() => getCustomerWorkspaceData(), []);
 
-  const [items, setItems] = useState(workspace.testimonials);
+  const [projects, setProjects] = useState([]);
+  const [items, setItems] = useState([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState('');
+  const [feedback, setFeedback] = useState('');
+
   const [localSearch, setLocalSearch] = useState('');
+  const [projectFilter, setProjectFilter] = useState('All');
   const [statusFilter, setStatusFilter] = useState('All');
   const [ratingFilter, setRatingFilter] = useState('All');
-  const [sourceFilter, setSourceFilter] = useState('All');
 
-  const [formOpen, setFormOpen] = useState(searchParams.get('new') === '1');
+  const [formOpen, setFormOpen] = useState(false);
+  const [submitting, setSubmitting] = useState(false);
+  const [formError, setFormError] = useState('');
   const [editingItem, setEditingItem] = useState(null);
   const [detailItem, setDetailItem] = useState(null);
-  const [formState, setFormState] = useState({
-    customerName: '',
-    customerEmail: '',
-    companyDesignation: '',
-    projectId: workspace.projects[0]?.id || '',
-    rating: 5,
-    source: 'Web Form',
-    status: 'Published',
-    content: '',
-  });
+  const [formState, setFormState] = useState(EMPTY_FORM);
+
+  const loadWorkspace = useCallback(async () => {
+    setLoading(true);
+    setError('');
+    try {
+      const data = await fetchAllCustomerWorkspace();
+      setProjects(data.projects);
+      setItems(data.testimonials);
+      if (data.errors.length > 0 && data.projects.length === 0) {
+        setError(data.errors[0]);
+      }
+      if (searchParams.get('new') === '1' && data.projects.length > 0) {
+        setEditingItem(null);
+        setFormState({ ...EMPTY_FORM, projectId: data.projects[0].id });
+        setFormOpen(true);
+        searchParams.delete('new');
+        setSearchParams(searchParams, { replace: true });
+      }
+    } catch (err) {
+      setError(err.message || 'Unable to load testimonials');
+    } finally {
+      setLoading(false);
+    }
+  }, [searchParams, setSearchParams]);
+
+  useEffect(() => {
+    loadWorkspace();
+  }, [loadWorkspace]);
 
   const projectMap = useMemo(
-    () =>
-      Object.fromEntries(workspace.projects.map((p) => [p.id, p.name])),
-    [workspace.projects],
+    () => Object.fromEntries(projects.map((p) => [p.id, p.name])),
+    [projects],
   );
 
   const searchQuery = (localSearch || globalSearch).trim().toLowerCase();
 
   const filteredItems = useMemo(() => {
     return items.filter((item) => {
+      const matchesProject =
+        projectFilter === 'All' || item.project === projectFilter;
       const matchesStatus =
         statusFilter === 'All' || item.status === statusFilter;
       const matchesRating =
         ratingFilter === 'All' ||
         (ratingFilter === '5' ? item.rating === 5 : item.rating >= 4);
-      const matchesSource =
-        sourceFilter === 'All' || item.source === sourceFilter;
       const matchesSearch =
         !searchQuery ||
         [
           item.customerName,
           item.customerEmail,
-          item.companyDesignation,
+          item.customerRole,
+          item.company,
           item.content,
-          projectMap[item.projectId] || '',
-        ].some((val) => val.toLowerCase().includes(searchQuery));
-      return matchesStatus && matchesRating && matchesSource && matchesSearch;
+          projectMap[item.project] || '',
+        ].some((val) => String(val || '').toLowerCase().includes(searchQuery));
+      return matchesProject && matchesStatus && matchesRating && matchesSearch;
     });
   }, [
     items,
+    projectFilter,
     statusFilter,
     ratingFilter,
-    sourceFilter,
     searchQuery,
     projectMap,
   ]);
 
-  const publishedCount = items.filter((i) => i.status === 'Published').length;
-  const pendingCount = items.filter((i) => i.status === 'Pending').length;
-  const avgRating = (
-    items.reduce((sum, i) => sum + i.rating, 0) / Math.max(items.length, 1)
-  ).toFixed(1);
+  const publishedCount = items.filter((t) => t.status === 'published').length;
+  const pendingCount = items.filter((t) => t.status === 'pending').length;
+  const avgRating = items.length
+    ? (
+        items.reduce((sum, t) => sum + Number(t.rating || 5), 0) / items.length
+      ).toFixed(1)
+    : '0.0';
+
+  function showSuccess(msg) {
+    setFeedback(msg);
+    setTimeout(() => setFeedback(''), 2800);
+  }
 
   function openAddModal() {
+    setFormError('');
     setEditingItem(null);
     setFormState({
-      customerName: '',
-      customerEmail: '',
-      companyDesignation: '',
-      projectId: workspace.projects[0]?.id || '',
-      rating: 5,
-      source: 'Web Form',
-      status: 'Published',
-      content: '',
+      ...EMPTY_FORM,
+      projectId: projects[0]?.id || '',
     });
     setFormOpen(true);
-    if (searchParams.get('new')) {
-      searchParams.delete('new');
-      setSearchParams(searchParams, { replace: true });
-    }
   }
 
   function openEditModal(item) {
+    setFormError('');
     setEditingItem(item);
     setFormState({
-      customerName: item.customerName,
-      customerEmail: item.customerEmail,
-      companyDesignation: item.companyDesignation,
-      projectId: item.projectId,
-      rating: item.rating,
-      source: item.source,
-      status: item.status,
-      content: item.content,
+      customerName: item.customerName || '',
+      customerEmail: item.customerEmail || '',
+      customerRole: item.customerRole || '',
+      company: item.company || '',
+      avatarUrl: item.avatarUrl || '',
+      projectId: item.project || projects[0]?.id || '',
+      rating: item.rating || 5,
+      status: item.status || 'published',
+      content: item.content || '',
     });
     setFormOpen(true);
   }
 
-  function handleSaveTestimonial(event) {
+  async function handleSaveTestimonial(event) {
     event.preventDefault();
-    if (!formState.customerName.trim() || !formState.content.trim()) return;
+    setFormError('');
 
-    if (editingItem) {
-      setItems((prev) =>
-        prev.map((row) =>
-          row.id === editingItem.id
-            ? {
-                ...row,
-                ...formState,
-                initials: makeInitials(formState.customerName),
-              }
-            : row,
-        ),
-      );
-    } else {
-      const created = {
-        id: `TM-${220 + items.length}`,
-        ...formState,
-        rating: Number(formState.rating),
-        initials: makeInitials(formState.customerName),
-        dateReceived: 'Today',
-      };
-      setItems((prev) => [created, ...prev]);
+    const customerName = formState.customerName.trim();
+    const content = formState.content.trim();
+
+    if (customerName.length < 2) {
+      setFormError('Customer name must be at least 2 characters long.');
+      return;
     }
-    setFormOpen(false);
-    setEditingItem(null);
+    if (content.length < 5) {
+      setFormError('Testimonial content must be at least 5 characters long.');
+      return;
+    }
+
+    const payload = {
+      customerName,
+      customerEmail: formState.customerEmail.trim(),
+      customerRole: formState.customerRole.trim(),
+      company: formState.company.trim(),
+      avatarUrl: formState.avatarUrl.trim(),
+      rating: Number(formState.rating),
+      status: formState.status,
+      content,
+    };
+
+    setSubmitting(true);
+    try {
+      if (editingItem) {
+        const res = await testimonialService.updateTestimonial(
+          editingItem.id,
+          payload,
+        );
+        if (res?.testimonial) {
+          setItems((prev) =>
+            prev.map((row) =>
+              row.id === editingItem.id ? res.testimonial : row,
+            ),
+          );
+          if (detailItem?.id === editingItem.id) {
+            setDetailItem(res.testimonial);
+          }
+        }
+        showSuccess('Testimonial updated successfully.');
+      } else {
+        if (!formState.projectId) {
+          setFormError('Please select a project first.');
+          setSubmitting(false);
+          return;
+        }
+        const res = await testimonialService.createTestimonial(
+          formState.projectId,
+          payload,
+        );
+        if (res?.testimonial) {
+          setItems((prev) => [res.testimonial, ...prev]);
+        }
+        showSuccess('Testimonial added successfully.');
+      }
+      setFormOpen(false);
+      setEditingItem(null);
+    } catch (err) {
+      setFormError(err.message || 'Unable to save testimonial');
+    } finally {
+      setSubmitting(false);
+    }
   }
 
-  function toggleStatus(id) {
-    setItems((prev) =>
-      prev.map((row) =>
-        row.id === id
-          ? {
-              ...row,
-              status: row.status === 'Published' ? 'Pending' : 'Published',
-            }
-          : row,
-      ),
-    );
+  async function toggleStatus(item) {
+    const nextStatus = item.status === 'published' ? 'pending' : 'published';
+    setError('');
+    try {
+      const res = await testimonialService.updateTestimonial(item.id, {
+        status: nextStatus,
+      });
+      if (res?.testimonial) {
+        setItems((prev) =>
+          prev.map((row) => (row.id === item.id ? res.testimonial : row)),
+        );
+        if (detailItem?.id === item.id) {
+          setDetailItem(res.testimonial);
+        }
+      }
+      showSuccess(`Updated status to ${nextStatus}.`);
+    } catch (err) {
+      setError(err.message || 'Unable to update testimonial status');
+    }
   }
 
-  function handleDelete(id) {
-    setItems((prev) => prev.filter((row) => row.id !== id));
-    if (detailItem?.id === id) setDetailItem(null);
+  async function handleDelete(item) {
+    if (
+      !window.confirm(
+        `Delete testimonial from "${item.customerName}"? This cannot be undone.`,
+      )
+    ) {
+      return;
+    }
+
+    setError('');
+    try {
+      await testimonialService.deleteTestimonial(item.id);
+      setItems((prev) => prev.filter((row) => row.id !== item.id));
+      if (detailItem?.id === item.id) setDetailItem(null);
+      showSuccess('Testimonial deleted.');
+    } catch (err) {
+      setError(err.message || 'Unable to delete testimonial');
+    }
   }
 
   return (
     <div className="space-y-6 animate-fade-in-up">
-      {/* Header */}
       <DashboardPageHeader
         titlePrimary="Customer"
         titleSecondary="Testimonials"
-        subtitle="Collect, edit, moderate, and publish verified customer testimonials for your websites."
+        subtitle="Collect, edit, moderate, and publish verified customer testimonials across your projects."
         actions={
           <>
             <span className="inline-flex items-center gap-1.5 h-10 px-4 rounded-full bg-white border border-red-100/80 text-xs font-medium text-zinc-600 shadow-2xs">
@@ -194,8 +290,9 @@ export function TestimonialsPage() {
             </span>
             <button
               type="button"
+              disabled={projects.length === 0}
               onClick={openAddModal}
-              className="inline-flex items-center gap-1.5 h-10 px-4 rounded-full bg-gradient-to-r from-[#dc2626] to-[#ef4444] text-white text-xs font-semibold shadow-xs hover:brightness-105 transition-all cursor-pointer"
+              className="inline-flex items-center gap-1.5 h-10 px-4 rounded-full bg-gradient-to-r from-[#dc2626] to-[#ef4444] text-white text-xs font-semibold shadow-xs hover:brightness-105 disabled:opacity-50 transition-all cursor-pointer"
             >
               <Plus className="h-3.5 w-3.5" />
               <span>Add Testimonial</span>
@@ -203,6 +300,25 @@ export function TestimonialsPage() {
           </>
         }
       />
+
+      {feedback && (
+        <div className="rounded-2xl bg-emerald-50 border border-emerald-200 px-4 py-2.5 text-xs font-medium text-emerald-700">
+          {feedback}
+        </div>
+      )}
+
+      {error && (
+        <div className="rounded-2xl bg-red-50 border border-red-200 px-4 py-3 flex items-center justify-between text-xs text-[#991b1b]">
+          <span>{error}</span>
+          <button
+            type="button"
+            onClick={loadWorkspace}
+            className="font-semibold underline cursor-pointer"
+          >
+            Retry
+          </button>
+        </div>
+      )}
 
       {/* 4 Summary Metrics */}
       <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4 sm:gap-5">
@@ -217,7 +333,7 @@ export function TestimonialsPage() {
           {
             label: 'Published',
             value: publishedCount,
-            note: 'Active for widgets',
+            note: 'Eligible for public embeds',
             icon: CheckCircle2,
             highlight: true,
           },
@@ -279,13 +395,27 @@ export function TestimonialsPage() {
             type="search"
             value={localSearch}
             onChange={(e) => setLocalSearch(e.target.value)}
-            placeholder="Search customer, quote, role..."
+            placeholder="Search customer, quote, company..."
             aria-label="Search testimonials"
             className="w-full h-9 pl-9 pr-3 rounded-full bg-[#fcf9f9] border border-red-100 text-xs focus:outline-none focus:bg-white focus:border-red-300"
           />
         </div>
 
         <div className="flex flex-wrap items-center gap-2.5">
+          <select
+            value={projectFilter}
+            onChange={(e) => setProjectFilter(e.target.value)}
+            aria-label="Filter by project"
+            className="h-9 px-3 rounded-xl border border-red-100 bg-white text-xs font-semibold text-[#111827] cursor-pointer"
+          >
+            <option value="All">All Projects</option>
+            {projects.map((p) => (
+              <option key={p.id} value={p.id}>
+                {p.name}
+              </option>
+            ))}
+          </select>
+
           <select
             value={ratingFilter}
             onChange={(e) => setRatingFilter(e.target.value)}
@@ -297,33 +427,19 @@ export function TestimonialsPage() {
             <option value="4+">4+ Stars</option>
           </select>
 
-          <select
-            value={sourceFilter}
-            onChange={(e) => setSourceFilter(e.target.value)}
-            aria-label="Filter by source"
-            className="h-9 px-3 rounded-xl border border-red-100 bg-white text-xs font-semibold text-[#111827] cursor-pointer"
-          >
-            <option value="All">All Sources</option>
-            {SOURCES.map((src) => (
-              <option key={src} value={src}>
-                {src}
-              </option>
-            ))}
-          </select>
-
           <div className="inline-flex items-center rounded-xl bg-[#fff7f7] border border-red-100 p-1 gap-1">
-            {['All', 'Published', 'Pending'].map((status) => (
+            {['All', 'published', 'pending', 'hidden'].map((st) => (
               <button
-                key={status}
+                key={st}
                 type="button"
-                onClick={() => setStatusFilter(status)}
-                className={`px-3 py-1 rounded-lg text-xs font-semibold cursor-pointer ${
-                  statusFilter === status
+                onClick={() => setStatusFilter(st)}
+                className={`px-3 py-1 rounded-lg text-xs font-semibold capitalize cursor-pointer ${
+                  statusFilter === st
                     ? 'bg-[#dc2626] text-white'
                     : 'text-zinc-500 hover:text-[#dc2626]'
                 }`}
               >
-                {status}
+                {st}
               </button>
             ))}
           </div>
@@ -332,114 +448,134 @@ export function TestimonialsPage() {
 
       {/* Testimonials Table */}
       <div className="rounded-2xl bg-white border border-red-100/80 p-5 sm:p-6 shadow-[0_8px_28px_-16px_rgba(220,38,38,0.14)]">
-        <div className="overflow-x-auto">
-          <table className="w-full text-left border-collapse min-w-[820px]">
-            <thead>
-              <tr className="border-b border-red-50 text-xs font-medium text-zinc-400">
-                <th className="py-3 pr-4">Customer</th>
-                <th className="py-3 px-3">Project &amp; Source</th>
-                <th className="py-3 px-3">Testimonial Content</th>
-                <th className="py-3 px-3">Rating</th>
-                <th className="py-3 px-3">Date</th>
-                <th className="py-3 px-3">Status</th>
-                <th className="py-3 pl-3 text-right">Actions</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-red-50/70 text-[13px]">
-              {filteredItems.map((item) => (
-                <tr
-                  key={item.id}
-                  className="hover:bg-[#fffafa] transition-colors"
-                >
-                  <td className="py-3.5 pr-4 whitespace-nowrap">
-                    <div className="flex items-center gap-2.5">
-                      <span className="h-8 w-8 rounded-full bg-[#fef2f2] border border-red-100 text-[#991b1b] text-xs font-bold flex items-center justify-center shrink-0">
-                        {item.initials}
-                      </span>
-                      <div>
-                        <div className="font-semibold text-[#111827]">
-                          {item.customerName}
-                        </div>
-                        <div className="text-[11px] text-zinc-400">
-                          {item.companyDesignation}
+        {loading ? (
+          <div className="py-12 text-center text-sm text-zinc-400">
+            Loading testimonials...
+          </div>
+        ) : projects.length === 0 ? (
+          <div className="py-12 text-center space-y-3">
+            <p className="text-sm text-zinc-400">
+              You need at least one project before adding testimonials.
+            </p>
+            <Link
+              to="/dashboard/projects?new=1"
+              className="inline-flex items-center gap-1.5 rounded-full bg-[#dc2626] text-white px-4 py-2 text-xs font-semibold"
+            >
+              <Plus className="h-3.5 w-3.5" />
+              Create First Project
+            </Link>
+          </div>
+        ) : (
+          <div className="overflow-x-auto">
+            <table className="w-full text-left border-collapse min-w-[820px]">
+              <thead>
+                <tr className="border-b border-red-50 text-xs font-medium text-zinc-400">
+                  <th className="py-3 pr-4">Customer</th>
+                  <th className="py-3 px-3">Project</th>
+                  <th className="py-3 px-3">Testimonial Content</th>
+                  <th className="py-3 px-3">Rating</th>
+                  <th className="py-3 px-3">Date</th>
+                  <th className="py-3 px-3">Status</th>
+                  <th className="py-3 pl-3 text-right">Actions</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-red-50/70 text-[13px]">
+                {filteredItems.map((item) => (
+                  <tr
+                    key={item.id}
+                    className="hover:bg-[#fffafa] transition-colors"
+                  >
+                    <td className="py-3.5 pr-4 whitespace-nowrap">
+                      <div className="flex items-center gap-2.5">
+                        <span className="h-8 w-8 rounded-full bg-[#fef2f2] border border-red-100 text-[#991b1b] text-xs font-bold flex items-center justify-center shrink-0">
+                          {makeInitials(item.customerName)}
+                        </span>
+                        <div>
+                          <div className="font-semibold text-[#111827]">
+                            {item.customerName}
+                          </div>
+                          <div className="text-[11px] text-zinc-400">
+                            {[item.customerRole, item.company]
+                              .filter(Boolean)
+                              .join(', ') || 'Customer'}
+                          </div>
                         </div>
                       </div>
-                    </div>
-                  </td>
-                  <td className="py-3.5 px-3 whitespace-nowrap">
-                    <div className="text-xs font-medium text-[#111827]">
-                      {projectMap[item.projectId] || 'Workspace'}
-                    </div>
-                    <div className="text-[11px] text-zinc-400">{item.source}</div>
-                  </td>
-                  <td className="py-3.5 px-3 text-zinc-600 max-w-xs truncate">
-                    &ldquo;{item.content}&rdquo;
-                  </td>
-                  <td className="py-3.5 px-3 whitespace-nowrap">
-                    <StarRow rating={item.rating} size="xs" />
-                  </td>
-                  <td className="py-3.5 px-3 text-zinc-500 text-xs whitespace-nowrap">
-                    {item.dateReceived}
-                  </td>
-                  <td className="py-3.5 px-3 whitespace-nowrap">
-                    <button
-                      type="button"
-                      onClick={() => toggleStatus(item.id)}
-                      title="Toggle publish status"
-                      className="cursor-pointer"
+                    </td>
+                    <td className="py-3.5 px-3 whitespace-nowrap text-xs font-medium text-[#111827]">
+                      {projectMap[item.project] || 'Project'}
+                    </td>
+                    <td className="py-3.5 px-3 text-zinc-600 max-w-xs truncate">
+                      &ldquo;{item.content}&rdquo;
+                    </td>
+                    <td className="py-3.5 px-3 whitespace-nowrap">
+                      <StarRow rating={item.rating} size="xs" />
+                    </td>
+                    <td className="py-3.5 px-3 text-zinc-500 text-xs whitespace-nowrap">
+                      {formatShortDate(item.createdAt)}
+                    </td>
+                    <td className="py-3.5 px-3 whitespace-nowrap">
+                      <button
+                        type="button"
+                        onClick={() => toggleStatus(item)}
+                        title="Toggle published / pending"
+                        className="cursor-pointer capitalize"
+                      >
+                        <Badge
+                          variant={
+                            item.status === 'published' ? 'brand' : 'neutral'
+                          }
+                        >
+                          {item.status}
+                        </Badge>
+                      </button>
+                    </td>
+                    <td className="py-3.5 pl-3 text-right whitespace-nowrap">
+                      <div className="inline-flex items-center gap-1">
+                        <button
+                          type="button"
+                          onClick={() => setDetailItem(item)}
+                          aria-label={`View ${item.customerName}`}
+                          className="p-1.5 rounded-lg text-zinc-500 hover:bg-red-50 hover:text-[#dc2626] cursor-pointer"
+                        >
+                          <Eye className="h-3.5 w-3.5" />
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => openEditModal(item)}
+                          aria-label={`Edit ${item.customerName}`}
+                          className="p-1.5 rounded-lg text-zinc-500 hover:bg-red-50 hover:text-[#dc2626] cursor-pointer"
+                        >
+                          <Pencil className="h-3.5 w-3.5" />
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => handleDelete(item)}
+                          aria-label={`Delete ${item.customerName}`}
+                          className="p-1.5 rounded-lg text-zinc-500 hover:bg-red-50 hover:text-[#dc2626] cursor-pointer"
+                        >
+                          <Trash2 className="h-3.5 w-3.5" />
+                        </button>
+                      </div>
+                    </td>
+                  </tr>
+                ))}
+                {filteredItems.length === 0 && (
+                  <tr>
+                    <td
+                      colSpan={7}
+                      className="py-10 text-center text-sm text-zinc-400"
                     >
-                      <Badge
-                        variant={
-                          item.status === 'Published' ? 'brand' : 'neutral'
-                        }
-                      >
-                        {item.status}
-                      </Badge>
-                    </button>
-                  </td>
-                  <td className="py-3.5 pl-3 text-right whitespace-nowrap">
-                    <div className="inline-flex items-center gap-1">
-                      <button
-                        type="button"
-                        onClick={() => setDetailItem(item)}
-                        aria-label={`View ${item.customerName}`}
-                        className="p-1.5 rounded-lg text-zinc-500 hover:bg-red-50 hover:text-[#dc2626] cursor-pointer"
-                      >
-                        <Eye className="h-3.5 w-3.5" />
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => openEditModal(item)}
-                        aria-label={`Edit ${item.customerName}`}
-                        className="p-1.5 rounded-lg text-zinc-500 hover:bg-red-50 hover:text-[#dc2626] cursor-pointer"
-                      >
-                        <Pencil className="h-3.5 w-3.5" />
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => handleDelete(item.id)}
-                        aria-label={`Delete ${item.customerName}`}
-                        className="p-1.5 rounded-lg text-zinc-500 hover:bg-red-50 hover:text-[#dc2626] cursor-pointer"
-                      >
-                        <Trash2 className="h-3.5 w-3.5" />
-                      </button>
-                    </div>
-                  </td>
-                </tr>
-              ))}
-              {filteredItems.length === 0 && (
-                <tr>
-                  <td
-                    colSpan={7}
-                    className="py-10 text-center text-sm text-zinc-400"
-                  >
-                    No testimonials match your active search or filters.
-                  </td>
-                </tr>
-              )}
-            </tbody>
-          </table>
-        </div>
+                      {items.length === 0
+                        ? 'No testimonials created yet. Click Add Testimonial to get started.'
+                        : 'No testimonials match your active search or filters.'}
+                    </td>
+                  </tr>
+                )}
+              </tbody>
+            </table>
+          </div>
+        )}
       </div>
 
       {/* Add / Edit Testimonial Modal */}
@@ -449,7 +585,7 @@ export function TestimonialsPage() {
           aria-modal="true"
           aria-label={editingItem ? 'Edit testimonial' : 'Add testimonial'}
           className="fixed inset-0 z-50 bg-black/40 backdrop-blur-xs flex items-center justify-center p-4"
-          onClick={() => setFormOpen(false)}
+          onClick={() => !submitting && setFormOpen(false)}
         >
           <div
             className="w-full max-w-lg rounded-2xl bg-white border border-red-100 shadow-2xl p-6 space-y-4 animate-fade-in-up"
@@ -461,6 +597,7 @@ export function TestimonialsPage() {
               </h3>
               <button
                 type="button"
+                disabled={submitting}
                 onClick={() => setFormOpen(false)}
                 aria-label="Close modal"
                 className="p-1.5 rounded-lg text-zinc-400 hover:bg-red-50 hover:text-[#dc2626] cursor-pointer"
@@ -468,6 +605,12 @@ export function TestimonialsPage() {
                 <X className="h-4 w-4" />
               </button>
             </div>
+
+            {formError && (
+              <div className="rounded-xl bg-red-50 border border-red-200 px-3 py-2 text-xs text-[#b91c1c]">
+                {formError}
+              </div>
+            )}
 
             <form onSubmit={handleSaveTestimonial} className="space-y-3.5">
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
@@ -496,28 +639,48 @@ export function TestimonialsPage() {
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <Input
-                  label="Company / Designation"
-                  value={formState.companyDesignation}
+                  label="Role / Title"
+                  value={formState.customerRole}
                   onChange={(e) =>
                     setFormState((s) => ({
                       ...s,
-                      companyDesignation: e.target.value,
+                      customerRole: e.target.value,
                     }))
                   }
-                  placeholder="Growth Lead, FinTrack"
+                  placeholder="Head of Growth"
+                />
+                <Input
+                  label="Company"
+                  value={formState.company}
+                  onChange={(e) =>
+                    setFormState((s) => ({ ...s, company: e.target.value }))
+                  }
+                  placeholder="FinTrack"
+                />
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <Input
+                  label="Avatar URL (optional)"
+                  value={formState.avatarUrl}
+                  onChange={(e) =>
+                    setFormState((s) => ({ ...s, avatarUrl: e.target.value }))
+                  }
+                  placeholder="https://example.com/avatar.jpg"
                 />
                 <div>
                   <label className="block text-sm font-medium text-ink-700 mb-1.5">
                     Project
                   </label>
                   <select
+                    disabled={Boolean(editingItem)}
                     value={formState.projectId}
                     onChange={(e) =>
                       setFormState((s) => ({ ...s, projectId: e.target.value }))
                     }
-                    className="w-full h-10 px-3 rounded-lg border border-surface-200 bg-white text-sm"
+                    className="w-full h-10 px-3 rounded-lg border border-surface-200 bg-white text-sm disabled:bg-zinc-50 disabled:text-zinc-500"
                   >
-                    {workspace.projects.map((p) => (
+                    {projects.map((p) => (
                       <option key={p.id} value={p.id}>
                         {p.name}
                       </option>
@@ -526,7 +689,7 @@ export function TestimonialsPage() {
                 </div>
               </div>
 
-              <div className="grid grid-cols-3 gap-3">
+              <div className="grid grid-cols-2 gap-3">
                 <div>
                   <label className="block text-sm font-medium text-ink-700 mb-1.5">
                     Rating
@@ -551,25 +714,6 @@ export function TestimonialsPage() {
 
                 <div>
                   <label className="block text-sm font-medium text-ink-700 mb-1.5">
-                    Source
-                  </label>
-                  <select
-                    value={formState.source}
-                    onChange={(e) =>
-                      setFormState((s) => ({ ...s, source: e.target.value }))
-                    }
-                    className="w-full h-10 px-3 rounded-lg border border-surface-200 bg-white text-sm"
-                  >
-                    {SOURCES.map((src) => (
-                      <option key={src} value={src}>
-                        {src}
-                      </option>
-                    ))}
-                  </select>
-                </div>
-
-                <div>
-                  <label className="block text-sm font-medium text-ink-700 mb-1.5">
                     Status
                   </label>
                   <select
@@ -579,8 +723,9 @@ export function TestimonialsPage() {
                     }
                     className="w-full h-10 px-3 rounded-lg border border-surface-200 bg-white text-sm"
                   >
-                    <option value="Published">Published</option>
-                    <option value="Pending">Pending</option>
+                    <option value="published">Published</option>
+                    <option value="pending">Pending</option>
+                    <option value="hidden">Hidden</option>
                   </select>
                 </div>
               </div>
@@ -605,11 +750,12 @@ export function TestimonialsPage() {
                 <Button
                   variant="ghost"
                   size="sm"
+                  disabled={submitting}
                   onClick={() => setFormOpen(false)}
                 >
                   Cancel
                 </Button>
-                <Button type="submit" size="sm">
+                <Button type="submit" size="sm" isLoading={submitting}>
                   {editingItem ? 'Save Changes' : 'Add Testimonial'}
                 </Button>
               </div>
@@ -618,7 +764,7 @@ export function TestimonialsPage() {
         </div>
       )}
 
-      {/* Testimonial Details Modal */}
+      {/* Details Modal */}
       {detailItem && (
         <div
           role="dialog"
@@ -634,7 +780,7 @@ export function TestimonialsPage() {
             <div className="flex items-start justify-between gap-3">
               <div className="flex items-center gap-3">
                 <span className="h-10 w-10 rounded-full bg-[#dc2626] text-white text-xs font-bold flex items-center justify-center">
-                  {detailItem.initials}
+                  {makeInitials(detailItem.customerName)}
                 </span>
                 <div>
                   <h3 className="font-[family-name:var(--font-display)] text-base font-bold text-[#111827]">
@@ -660,7 +806,7 @@ export function TestimonialsPage() {
                 <StarRow rating={detailItem.rating} />
                 <Badge
                   variant={
-                    detailItem.status === 'Published' ? 'brand' : 'neutral'
+                    detailItem.status === 'published' ? 'brand' : 'neutral'
                   }
                 >
                   {detailItem.status}
@@ -670,8 +816,11 @@ export function TestimonialsPage() {
                 &ldquo;{detailItem.content}&rdquo;
               </p>
               <p className="text-xs text-zinc-500">
-                {detailItem.companyDesignation} · {detailItem.source} · Received{' '}
-                {detailItem.dateReceived}
+                {[detailItem.customerRole, detailItem.company]
+                  .filter(Boolean)
+                  .join(', ') || 'Customer'}{' '}
+                &middot; {projectMap[detailItem.project] || 'Project'} &middot;{' '}
+                {formatShortDate(detailItem.createdAt)}
               </p>
             </div>
 
@@ -679,22 +828,9 @@ export function TestimonialsPage() {
               <Button
                 variant="secondary"
                 size="sm"
-                onClick={() => {
-                  toggleStatus(detailItem.id);
-                  setDetailItem((prev) =>
-                    prev
-                      ? {
-                          ...prev,
-                          status:
-                            prev.status === 'Published'
-                              ? 'Pending'
-                              : 'Published',
-                        }
-                      : null,
-                  );
-                }}
+                onClick={() => toggleStatus(detailItem)}
               >
-                {detailItem.status === 'Published'
+                {detailItem.status === 'published'
                   ? 'Move to Pending'
                   : 'Publish Now'}
               </Button>

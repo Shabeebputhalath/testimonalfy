@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 import {
   Button,
   Card,
@@ -14,6 +14,7 @@ import { useAuth } from '../hooks/useAuth';
 
 export function RegisterPage() {
   const { register, isLoading } = useAuth();
+  const navigate = useNavigate();
   const [name, setName] = useState('');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
@@ -23,8 +24,32 @@ export function RegisterPage() {
     event.preventDefault();
     setError('');
 
+    const trimmedName = name.trim();
+    const trimmedEmail = email.trim();
+
+    if (trimmedName.length < 2) {
+      setError('Full name must be at least 2 characters long');
+      return;
+    }
+
+    if (password.length < 8) {
+      setError('Password must be at least 8 characters long');
+      return;
+    }
+
     try {
-      await register({ name, email, password });
+      await register({
+        name: trimmedName,
+        email: trimmedEmail,
+        password,
+      });
+      navigate('/login', {
+        replace: true,
+        state: {
+          notice:
+            'Account created successfully. Sign in with your new credentials.',
+        },
+      });
     } catch (err) {
       setError(err.message || 'Unable to register');
     }
@@ -74,9 +99,10 @@ export function RegisterPage() {
           <Input
             label="Password"
             type="password"
-            placeholder="Create a password"
+            placeholder="Minimum 8 characters"
             value={password}
             onChange={(e) => setPassword(e.target.value)}
+            minLength={8}
             required
           />
 
@@ -93,7 +119,10 @@ export function RegisterPage() {
 
       <CardFooter className="justify-center text-xs text-ink-500 bg-[#fffafa] border-red-100/70">
         <span>Already have an account?</span>
-        <Link to="/login" className="font-semibold text-[#dc2626] hover:text-[#b91c1c]">
+        <Link
+          to="/login"
+          className="font-semibold text-[#dc2626] hover:text-[#b91c1c]"
+        >
           Sign in
         </Link>
       </CardFooter>

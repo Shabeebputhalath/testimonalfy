@@ -5,7 +5,7 @@ import express from 'express';
 import helmet from 'helmet';
 import { connectDatabase } from './config/db.js';
 import env from './config/env.js';
-import { getEmbedScriptPlaceholder } from './controllers/embedController.js';
+import { getEmbedScript } from './controllers/embedController.js';
 import { appCors, publicEmbedCors } from './middleware/corsMiddleware.js';
 import { errorHandler, notFoundHandler } from './middleware/errorMiddleware.js';
 import apiRoutes from './routes/index.js';
@@ -25,11 +25,11 @@ app.use(
 app.use(express.json({ limit: '1mb' }));
 
 // Public embed.js script endpoint (accessible across customer domains)
-app.get('/embed.js', publicEmbedCors, getEmbedScriptPlaceholder);
+app.get('/embed.js', publicEmbedCors, getEmbedScript);
 
 // SaaS dashboard & widget API routes
 app.use('/api', (req, res, next) => {
-  if (req.path.startsWith('/embed')) {
+  if (req.path.startsWith('/embed') || req.path.startsWith('/public')) {
     return next();
   }
   return appCors(req, res, next);

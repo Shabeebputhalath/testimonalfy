@@ -10,13 +10,15 @@ import {
   X,
 } from 'lucide-react';
 import { useEffect } from 'react';
-import { Link, NavLink } from 'react-router-dom';
+import { Link, NavLink, useNavigate } from 'react-router-dom';
+import { useAuth } from '../../hooks/useAuth';
 import { BrandLogo } from '../ui';
 import { ADMIN_NAV_ITEMS } from './adminNavConfig';
 
 function AdminSidebarNav({
   collapsed = false,
   onNavigate,
+  onLogout,
   cutoutHex = '#ffffff',
   surfaceMode = 'white',
   onToggleSurface,
@@ -88,16 +90,16 @@ function AdminSidebarNav({
       {/* Bottom Utility Links + Sun/Moon Surface Pill Matching Reference */}
       <div className="px-4 pt-3 space-y-1.5 border-t border-white/15">
         <Link
-          to="/dashboard"
+          to="/"
           onClick={onNavigate}
-          title={collapsed ? 'Customer Dashboard' : undefined}
-          aria-label="Back to Customer Dashboard"
+          title={collapsed ? 'Public Website' : undefined}
+          aria-label="Open Public Website"
           className={`flex items-center rounded-full text-[13px] font-medium text-red-50/90 hover:bg-white/14 hover:text-white transition-all duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/70 ${
             collapsed ? 'justify-center p-2.5' : 'gap-3 px-4 py-2'
           }`}
         >
           <ArrowLeftRight className="h-4 w-4 shrink-0" />
-          {!collapsed && <span className="truncate">Customer Dashboard</span>}
+          {!collapsed && <span className="truncate">Public Website</span>}
         </Link>
 
         <Link
@@ -115,6 +117,7 @@ function AdminSidebarNav({
 
         <button
           type="button"
+          onClick={() => onLogout?.()}
           title={collapsed ? 'Log out' : undefined}
           aria-label="Log out"
           className={`w-full flex items-center rounded-full text-[13px] font-medium text-red-50/90 hover:bg-white/14 hover:text-white transition-all duration-150 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/70 ${
@@ -175,7 +178,15 @@ export function AdminSidebar({
   surfaceMode = 'white',
   onToggleSurface,
 }) {
+  const { logout } = useAuth();
+  const navigate = useNavigate();
   const cutoutHex = surfaceMode === 'blush' ? '#fff7f7' : '#ffffff';
+
+  async function handleLogout() {
+    onClose?.();
+    await logout();
+    navigate('/owner-access', { replace: true });
+  }
 
   useEffect(() => {
     if (!mobileOpen) return undefined;
@@ -241,6 +252,7 @@ export function AdminSidebar({
 
         <AdminSidebarNav
           collapsed={collapsed}
+          onLogout={handleLogout}
           cutoutHex={cutoutHex}
           surfaceMode={surfaceMode}
           onToggleSurface={onToggleSurface}
@@ -278,6 +290,7 @@ export function AdminSidebar({
             </div>
             <AdminSidebarNav
               onNavigate={onClose}
+              onLogout={handleLogout}
               cutoutHex={cutoutHex}
               surfaceMode={surfaceMode}
               onToggleSurface={onToggleSurface}

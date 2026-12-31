@@ -5,6 +5,19 @@ let connectionPromise = null;
 let listenersBound = false;
 let warnedUnconfigured = false;
 
+function resolveDbName(uri) {
+  if (process.env.MONGODB_DB_NAME?.trim()) {
+    return process.env.MONGODB_DB_NAME.trim();
+  }
+  try {
+    const parsed = new URL(uri);
+    const pathDb = parsed.pathname.replace(/^\/+/, '').trim();
+    return pathDb || 'testimonalfy';
+  } catch {
+    return undefined;
+  }
+}
+
 /**
  * Connects to MongoDB via Mongoose using process.env.MONGODB_URI.
  * Rejects on connection failures so the server never silently starts with
@@ -38,9 +51,11 @@ export async function connectDatabase() {
   }
 
   if (!connectionPromise) {
+    const dbName = resolveDbName(uri);
     connectionPromise = mongoose
       .connect(uri, {
         serverSelectionTimeoutMS: 5000,
+        ...(dbName ? { dbName } : {}),
       })
       .then((connection) => {
         if (mongoose.connection.readyState !== 1) {

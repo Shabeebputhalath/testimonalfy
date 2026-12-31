@@ -1,6 +1,7 @@
 import { LogOut, ShieldCheck, X } from 'lucide-react';
 import { useEffect } from 'react';
-import { NavLink } from 'react-router-dom';
+import { NavLink, useNavigate } from 'react-router-dom';
+import { useAuth } from '../../hooks/useAuth';
 import { BrandLogo } from '../ui';
 import { DASHBOARD_NAV_ITEMS } from './navConfig';
 
@@ -45,6 +46,14 @@ function FloatingRailItem({ to, label, icon: Icon, end = false }) {
 }
 
 export function Sidebar({ mobileOpen, onClose }) {
+  const { user, logout } = useAuth();
+  const navigate = useNavigate();
+
+  function handleLogout() {
+    onClose?.();
+    logout();
+    navigate('/login', { replace: true });
+  }
   useEffect(() => {
     if (!mobileOpen) return undefined;
 
@@ -99,15 +108,17 @@ export function Sidebar({ mobileOpen, onClose }) {
                 icon={item.icon}
               />
             ))}
-            <FloatingRailItem
-              to="/admin"
-              label="Super Admin"
-              icon={ShieldCheck}
-            />
+            {user?.role === 'admin' && (
+              <FloatingRailItem
+                to="/admin"
+                label="Super Admin"
+                icon={ShieldCheck}
+              />
+            )}
           </div>
         </div>
 
-        {/* Bottom Capsule: Settings & Visual Logout */}
+        {/* Bottom Capsule: Settings & Logout */}
         <div className="bg-white rounded-full p-1.5 border border-red-100/80 shadow-[0_8px_24px_-12px_rgba(127,29,29,0.14)] flex flex-col items-center gap-1.5">
           {groupThree.map((item) => (
             <FloatingRailItem
@@ -121,6 +132,7 @@ export function Sidebar({ mobileOpen, onClose }) {
             type="button"
             aria-label="Logout"
             title="Logout"
+            onClick={handleLogout}
             className="group relative h-10 w-10 rounded-full flex items-center justify-center text-zinc-500 hover:bg-red-50 hover:text-[#dc2626] transition-all duration-200 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#dc2626]/50"
           >
             <LogOut className="h-[18px] w-[18px] stroke-[1.9]" />
@@ -186,17 +198,19 @@ export function Sidebar({ mobileOpen, onClose }) {
               </div>
 
               <div className="pt-4 border-t border-red-50 space-y-2">
-                <NavLink
-                  to="/admin"
-                  onClick={onClose}
-                  className="flex items-center gap-3 px-4 py-2.5 rounded-full text-sm font-medium text-zinc-600 hover:bg-red-50 hover:text-[#dc2626] transition-colors"
-                >
-                  <ShieldCheck className="h-4 w-4 shrink-0" />
-                  <span>Super Admin</span>
-                </NavLink>
+                {user?.role === 'admin' && (
+                  <NavLink
+                    to="/admin"
+                    onClick={onClose}
+                    className="flex items-center gap-3 px-4 py-2.5 rounded-full text-sm font-medium text-zinc-600 hover:bg-red-50 hover:text-[#dc2626] transition-colors"
+                  >
+                    <ShieldCheck className="h-4 w-4 shrink-0" />
+                    <span>Super Admin</span>
+                  </NavLink>
+                )}
                 <button
                   type="button"
-                  onClick={onClose}
+                  onClick={handleLogout}
                   className="w-full flex items-center gap-3 px-4 py-2.5 rounded-full text-sm font-medium text-[#b91c1c] hover:bg-red-50 transition-colors cursor-pointer"
                 >
                   <LogOut className="h-4 w-4 shrink-0" />

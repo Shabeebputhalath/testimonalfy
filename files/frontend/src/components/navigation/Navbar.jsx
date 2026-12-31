@@ -1,6 +1,7 @@
 import { Menu, UserCircle2, X } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
+import { useAuth } from '../../hooks/useAuth';
 import { BrandLogo, Button } from '../ui';
 
 const NAV_LINKS = [
@@ -12,7 +13,10 @@ const NAV_LINKS = [
 ];
 
 export function Navbar() {
+  const { isAuthenticated, user } = useAuth();
   const [mobileOpen, setMobileOpen] = useState(false);
+  const authTarget = user?.role === 'admin' ? '/admin' : '/dashboard';
+  const authLabel = user?.role === 'admin' ? 'Admin Panel' : 'Dashboard';
   const [pastHero, setPastHero] = useState(false);
   const [overDarkSection, setOverDarkSection] = useState(false);
   const [activeSection, setActiveSection] = useState('top');
@@ -153,11 +157,11 @@ export function Navbar() {
         {!showCenterOnly && (
           <div className="hidden md:flex items-center">
             <Link
-              to="/login"
+              to={isAuthenticated ? authTarget : '/login'}
               className="group inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full text-[13px] font-semibold text-[#111827] hover:bg-white/85 hover:text-[#dc2626] hover:shadow-xs transition-all duration-200"
             >
               <UserCircle2 className="h-4.5 w-4.5 text-[#111827] group-hover:text-[#dc2626] transition-colors" />
-              <span>Log In</span>
+              <span>{isAuthenticated ? authLabel : 'Log In'}</span>
             </Link>
           </div>
         )}
@@ -192,12 +196,12 @@ export function Navbar() {
 
           <div className="pt-3 mt-2 border-t border-red-100">
             <Link
-              to="/login"
+              to={isAuthenticated ? authTarget : '/login'}
               onClick={() => setMobileOpen(false)}
               className="block"
             >
               <Button className="w-full rounded-full" size="md">
-                Log In
+                {isAuthenticated ? authLabel : 'Log In'}
               </Button>
             </Link>
           </div>

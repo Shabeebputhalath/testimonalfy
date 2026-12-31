@@ -1,5 +1,5 @@
-import { Github } from 'lucide-react';
-import { useState } from 'react';
+import { ArrowRight, CheckCircle2, Github, Sparkles } from 'lucide-react';
+import { useEffect, useState } from 'react';
 import { Outlet, useLocation, useNavigate } from 'react-router-dom';
 import { useAuth } from '../hooks/useAuth';
 
@@ -59,14 +59,41 @@ export function AuthLayout() {
   const [regEmail, setRegEmail] = useState('');
   const [regPassword, setRegPassword] = useState('');
   const [regError, setRegError] = useState('');
+  const [registeredAccount, setRegisteredAccount] = useState(null);
 
   const [infoNotice, setInfoNotice] = useState('');
+
+  useEffect(() => {
+    if (!registeredAccount) return undefined;
+    function handleKeyDown(event) {
+      if (event.key === 'Escape') {
+        handleProceedToSignIn();
+      }
+    }
+    window.addEventListener('keydown', handleKeyDown);
+    return () => window.removeEventListener('keydown', handleKeyDown);
+  });
 
   function switchMode(toSignUp) {
     setLoginError('');
     setRegError('');
     setInfoNotice('');
     navigate(toSignUp ? '/register' : '/login');
+  }
+
+  function handleProceedToSignIn() {
+    const registeredEmail = registeredAccount?.email || '';
+    setRegisteredAccount(null);
+    setRegName('');
+    setRegEmail('');
+    setRegPassword('');
+    setRegError('');
+    setLoginError('');
+    if (registeredEmail) {
+      setLoginEmail(registeredEmail);
+    }
+    setInfoNotice('Account created! Enter your password below to sign in.');
+    navigate('/login');
   }
 
   function handleSocialNotice() {
@@ -99,10 +126,14 @@ export function AuthLayout() {
     setInfoNotice('');
 
     try {
-      await register({
-        name: regName,
-        email: regEmail,
+      const response = await register({
+        name: regName.trim(),
+        email: regEmail.trim(),
         password: regPassword,
+      });
+      setRegisteredAccount({
+        name: response?.user?.name || regName.trim(),
+        email: response?.user?.email || regEmail.trim(),
       });
     } catch (err) {
       setRegError(err.message || 'Unable to register');
@@ -460,6 +491,71 @@ export function AuthLayout() {
           </form>
         )}
       </div>
+
+      {/* Registration Success Reveal Overlay */}
+      {registeredAccount && (
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="reg-success-title"
+          className="fixed inset-0 z-50 bg-black/45 backdrop-blur-xs flex items-center justify-center p-4"
+        >
+          <div
+            className="w-full max-w-md rounded-[28px] border border-white/90 p-7 sm:p-8 shadow-[0_28px_70px_-18px_rgba(185,28,28,0.28),0_6px_20px_rgba(17,24,39,0.08)] text-center space-y-5 animate-fade-in-up"
+            style={{
+              background:
+                'linear-gradient(180deg, #fee2e2 0%, #fff1f2 28%, #ffffff 62%, #ffffff 100%)',
+            }}
+          >
+            <div className="mx-auto relative flex h-16 w-16 items-center justify-center">
+              <span
+                aria-hidden="true"
+                className="absolute inset-0 rounded-2xl bg-red-200/70 blur-md"
+              />
+              <span className="relative h-14 w-14 rounded-2xl bg-white border border-red-100 shadow-md flex items-center justify-center text-[#dc2626]">
+                <CheckCircle2 className="h-7 w-7" />
+              </span>
+            </div>
+
+            <div className="inline-flex items-center gap-1.5 rounded-full bg-[#fef2f2] border border-red-100 px-3 py-1 text-[11px] font-semibold uppercase tracking-[0.14em] text-[#b91c1c]">
+              <Sparkles className="h-3 w-3 text-[#dc2626]" />
+              <span>Workspace Ready</span>
+            </div>
+
+            <div className="space-y-1.5">
+              <h2
+                id="reg-success-title"
+                className="font-[family-name:var(--font-display)] text-2xl sm:text-[26px] font-bold tracking-tight text-[#111827]"
+              >
+                Registration Successful!
+              </h2>
+              <p className="text-sm text-zinc-600 leading-relaxed">
+                Welcome to Testimonalfy,{' '}
+                <span className="font-semibold text-[#111827]">
+                  {registeredAccount.name}
+                </span>
+                . Your account has been created.
+              </p>
+            </div>
+
+            <div className="rounded-xl bg-[#fff7f7] border border-red-100 px-4 py-2.5 text-xs text-zinc-600">
+              Signed up as{' '}
+              <span className="font-semibold text-[#991b1b]">
+                {registeredAccount.email}
+              </span>
+            </div>
+
+            <button
+              type="button"
+              onClick={handleProceedToSignIn}
+              className="w-full h-12 rounded-full bg-gradient-to-b from-[#ef4444] via-[#dc2626] to-[#991b1b] text-white text-sm font-bold uppercase tracking-[0.08em] shadow-[0_14px_28px_-8px_rgba(185,28,28,0.55)] hover:brightness-105 active:scale-[0.99] transition-all inline-flex items-center justify-center gap-2 cursor-pointer"
+            >
+              <span>Continue to Sign In</span>
+              <ArrowRight className="h-4 w-4" />
+            </button>
+          </div>
+        </div>
+      )}
 
       {/* Route Outlet kept for router contract */}
       <div className="hidden">

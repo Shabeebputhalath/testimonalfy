@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useLocation, useNavigate } from 'react-router-dom';
 import {
   Button,
   Card,
@@ -14,16 +14,33 @@ import { useAuth } from '../hooks/useAuth';
 
 export function LoginPage() {
   const { login, isLoading } = useAuth();
+  const navigate = useNavigate();
+  const location = useLocation();
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [error, setError] = useState('');
+
+  const notice = location.state?.notice || '';
 
   async function handleSubmit(event) {
     event.preventDefault();
     setError('');
 
+    if (!email.trim() || !password) {
+      setError('Email and password are required');
+      return;
+    }
+
     try {
-      await login({ email, password });
+      await login({ email: email.trim(), password });
+      const requestedFrom = location.state?.from?.pathname;
+
+      navigate(
+        requestedFrom?.startsWith('/dashboard')
+          ? requestedFrom
+          : '/dashboard',
+        { replace: true },
+      );
     } catch (err) {
       setError(err.message || 'Unable to sign in');
     }
@@ -46,6 +63,12 @@ export function LoginPage() {
 
       <form onSubmit={handleSubmit}>
         <CardContent className="space-y-4">
+          {notice && !error && (
+            <div className="rounded-xl bg-emerald-50 border border-emerald-200 px-3 py-2 text-xs text-emerald-700">
+              {notice}
+            </div>
+          )}
+
           {error && (
             <div className="rounded-xl bg-danger-50 border border-red-200 px-3 py-2 text-xs text-danger-600">
               {error}
@@ -83,7 +106,10 @@ export function LoginPage() {
 
       <CardFooter className="justify-center text-xs text-ink-500 bg-[#fffafa] border-red-100/70">
         <span>Don&apos;t have an account?</span>
-        <Link to="/register" className="font-semibold text-[#dc2626] hover:text-[#b91c1c]">
+        <Link
+          to="/register"
+          className="font-semibold text-[#dc2626] hover:text-[#b91c1c]"
+        >
           Create one
         </Link>
       </CardFooter>

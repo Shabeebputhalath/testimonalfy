@@ -8,36 +8,93 @@ import {
   Sparkles,
   X,
 } from 'lucide-react';
-import { useMemo, useState } from 'react';
-import { useNavigate, useOutletContext } from 'react-router-dom';
-import { Badge, Button } from '../../components/ui';
+import { useEffect, useMemo, useState } from 'react';
+import { Link, useNavigate, useOutletContext } from 'react-router-dom';
 import { DashboardPageHeader } from '../../components/navigation/DashboardPageHeader';
+import { Badge, Button } from '../../components/ui';
 import { WidgetDesignPreview } from '../../components/widgets/WidgetDesignPreview';
+import { DESIGN_CATALOG } from '../../data/dashboardData';
 import {
-  DESIGN_CATALOG,
-  getCustomerWorkspaceData,
-} from '../../data/dashboardData';
+  fetchAllCustomerWorkspace,
+  toPreviewTestimonial,
+} from '../../utils/workspaceHelpers';
+
+const FALLBACK_SAMPLE_PREVIEWS = [
+  {
+    id: 'sample-1',
+    customerName: 'Maya Lin',
+    companyDesignation: 'Head of Growth, LinearFlow',
+    rating: 5,
+    source: 'Sample Preview',
+    initials: 'ML',
+    content:
+      'We replaced our static reviews section with Testimonalfy in minutes and conversions improved noticeably.',
+  },
+  {
+    id: 'sample-2',
+    customerName: 'David Okafor',
+    companyDesignation: 'Founder, Northstar Labs',
+    rating: 5,
+    source: 'Sample Preview',
+    initials: 'DO',
+    content:
+      'Swapping widget styles from the Design Library without editing site code saved our team hours.',
+  },
+];
 
 export function DesignLibraryPage() {
   const outletContext = useOutletContext() || {};
   const globalSearch = (outletContext.searchQuery || '').trim().toLowerCase();
-  const workspace = useMemo(() => getCustomerWorkspaceData(), []);
   const navigate = useNavigate();
+
+  const [projects, setProjects] = useState([]);
+  const [testimonials, setTestimonials] = useState([]);
+  const [selectedProjectId, setSelectedProjectId] = useState('');
+  const [loading, setLoading] = useState(true);
 
   const [localSearch, setLocalSearch] = useState('');
   const [tierFilter, setTierFilter] = useState('All');
   const [categoryFilter, setCategoryFilter] = useState('All');
   const [sortBy, setSortBy] = useState('featured');
   const [viewMode, setViewMode] = useState('grid');
-  const [selectedProjectId, setSelectedProjectId] = useState(
-    workspace.projects[0]?.id || '',
-  );
   const [detailDesign, setDetailDesign] = useState(null);
+
+  useEffect(() => {
+    let active = true;
+    async function load() {
+      try {
+        const data = await fetchAllCustomerWorkspace();
+        if (!active) return;
+        setProjects(data.projects);
+        setTestimonials(data.testimonials);
+        if (data.projects[0]?.id) {
+          setSelectedProjectId(data.projects[0].id);
+        }
+      } finally {
+        if (active) setLoading(false);
+      }
+    }
+    load();
+    return () => {
+      active = false;
+    };
+  }, []);
 
   const searchQuery = (localSearch || globalSearch).trim().toLowerCase();
   const activeProject =
-    workspace.projects.find((p) => p.id === selectedProjectId) ||
-    workspace.projects[0];
+    projects.find((p) => p.id === selectedProjectId) || projects[0] || null;
+
+  const projectTestimonialsForPreview = useMemo(() => {
+    if (!activeProject) return FALLBACK_SAMPLE_PREVIEWS;
+    const real = testimonials
+      .filter((t) => t.project === activeProject.id)
+      .map(toPreviewTestimonial);
+    return real.length > 0 ? real : FALLBACK_SAMPLE_PREVIEWS;
+  }, [activeProject, testimonials]);
+
+  const usingSamplePreview =
+    !activeProject ||
+    testimonials.filter((t) => t.project === activeProject.id).length === 0;
 
   const categories = useMemo(
     () => ['All', ...new Set(DESIGN_CATALOG.map((d) => d.category))],
@@ -89,20 +146,20 @@ export function DesignLibraryPage() {
 
   return (
     <div className="space-y-6 animate-fade-in-up">
-      {/* Header */}
       <DashboardPageHeader
         titlePrimary="Design"
         titleSecondary="Library"
-        subtitle="Browse 10 distinct testimonial widget layouts, select your target website project, and open directly in Widget Studio."
+        subtitle="Browse 10 supported testimonial widget layouts, pick your target website project, and open directly in Widget Studio."
         actions={
           <>
             <span className="inline-flex items-center gap-1.5 h-10 px-4 rounded-full bg-white border border-red-100/80 text-xs font-medium text-zinc-600 shadow-2xs">
-              <span>{DESIGN_CATALOG.length} Total Designs</span>
+              <span>{DESIGN_CATALOG.length} Supported Designs</span>
             </span>
             <span className="inline-flex items-center gap-1.5 h-10 px-4 rounded-full bg-gradient-to-r from-[#dc2626] to-[#ef4444] text-white text-xs font-semibold shadow-xs">
               <Sparkles className="h-3.5 w-3.5" />
               <span>
-                {featuredCount} Featured &middot; {freeCount} Free / {proCount} Pro
+                {featuredCount} Featured &middot; {freeCount} Free / {proCount}{' '}
+                Pro
               </span>
             </span>
           </>
@@ -120,30 +177,43 @@ export function DesignLibraryPage() {
               Selected Project for Widget Studio
             </p>
             <p className="text-[11px] text-zinc-400">
-              {activeProject?.domain} &middot; Key: {activeProject?.publicKey}
+              {loading
+                ? 'Loading projects...'
+                : activeProject
+                  ? `${activeProject.websiteUrl}${usingSamplePreview ? ' · Showing sample preview cards' : ''}`
+                  : 'Create a project to attach a design'}
             </p>
           </div>
         </div>
 
         <div className="flex flex-wrap items-center gap-1.5">
-          {workspace.projects.map((project) => (
-            <button
-              key={project.id}
-              type="button"
-              onClick={() => setSelectedProjectId(project.id)}
-              className={`px-3.5 py-1.5 rounded-full text-xs font-medium transition-all cursor-pointer ${
-                selectedProjectId === project.id
-                  ? 'bg-gradient-to-r from-[#dc2626] to-[#ef4444] text-white font-semibold shadow-xs'
-                  : 'bg-[#fcf8f8] text-zinc-500 border border-red-100/70 hover:text-[#dc2626]'
-              }`}
+          {projects.length === 0 && !loading ? (
+            <Link
+              to="/dashboard/projects?new=1"
+              className="px-3.5 py-1.5 rounded-full text-xs font-semibold bg-[#dc2626] text-white"
             >
-              {project.name}
-            </button>
-          ))}
+              + Create Project
+            </Link>
+          ) : (
+            projects.map((project) => (
+              <button
+                key={project.id}
+                type="button"
+                onClick={() => setSelectedProjectId(project.id)}
+                className={`px-3.5 py-1.5 rounded-full text-xs font-medium transition-all cursor-pointer ${
+                  selectedProjectId === project.id
+                    ? 'bg-gradient-to-r from-[#dc2626] to-[#ef4444] text-white font-semibold shadow-xs'
+                    : 'bg-[#fcf8f8] text-zinc-500 border border-red-100/70 hover:text-[#dc2626]'
+                }`}
+              >
+                {project.name}
+              </button>
+            ))
+          )}
         </div>
       </div>
 
-      {/* Controls Bar: Tier Tabs + Category + Search + Sort + Grid/List */}
+      {/* Controls Bar */}
       <div className="rounded-[22px] bg-white border border-red-100/75 p-4 flex flex-wrap items-center justify-between gap-3 shadow-[0_6px_22px_-12px_rgba(17,24,39,0.06)]">
         <div className="inline-flex flex-wrap items-center rounded-full bg-[#f7f4f4] p-1 gap-1">
           {['All', 'Featured', 'Free', 'Pro'].map((tier) => (
@@ -259,7 +329,7 @@ export function DesignLibraryPage() {
                 <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#991b1b]">
                   <Sparkles className="h-3.5 w-3.5 text-[#dc2626]" />
                   <span>
-                    {String(design.popularityRank).padStart(2, '0')} ·{' '}
+                    {String(design.popularityRank).padStart(2, '0')} &middot;{' '}
                     {design.category}
                   </span>
                 </span>
@@ -284,7 +354,7 @@ export function DesignLibraryPage() {
                 <div className="rounded-xl bg-[#fff7f7] border border-red-100/70 p-3 min-h-[178px] flex flex-col justify-center">
                   <WidgetDesignPreview
                     designId={design.id}
-                    testimonials={workspace.testimonials}
+                    testimonials={projectTestimonialsForPreview}
                     config={{
                       theme:
                         design.id === 'dark-contrast-cards' ? 'dark' : 'light',
@@ -301,7 +371,7 @@ export function DesignLibraryPage() {
               <div className="lg:w-1/2 rounded-xl bg-[#fff7f7] border border-red-100/70 p-3">
                 <WidgetDesignPreview
                   designId={design.id}
-                  testimonials={workspace.testimonials}
+                  testimonials={projectTestimonialsForPreview}
                   config={{
                     theme:
                       design.id === 'dark-contrast-cards' ? 'dark' : 'light',
@@ -388,7 +458,7 @@ export function DesignLibraryPage() {
               <div className="rounded-xl bg-[#fff7f7] border border-red-100 p-5">
                 <WidgetDesignPreview
                   designId={detailDesign.id}
-                  testimonials={workspace.testimonials}
+                  testimonials={projectTestimonialsForPreview}
                   config={{
                     theme:
                       detailDesign.id === 'dark-contrast-cards'
@@ -406,7 +476,8 @@ export function DesignLibraryPage() {
 
             <div className="px-6 py-3.5 bg-[#fffafa] border-t border-red-50 flex flex-wrap items-center justify-between gap-3">
               <span className="text-xs text-zinc-500">
-                Target Project: <strong>{activeProject?.name}</strong>
+                Target Project:{' '}
+                <strong>{activeProject?.name || 'None selected'}</strong>
               </span>
               <div className="flex items-center gap-2">
                 <Button
@@ -416,10 +487,7 @@ export function DesignLibraryPage() {
                 >
                   Close
                 </Button>
-                <Button
-                  size="sm"
-                  onClick={() => handleUseDesign(detailDesign)}
-                >
+                <Button size="sm" onClick={() => handleUseDesign(detailDesign)}>
                   Customize in Studio
                   <ArrowUpRight className="h-3.5 w-3.5" />
                 </Button>
