@@ -1,5 +1,6 @@
 import { X } from 'lucide-react';
 import { useEffect } from 'react';
+import { createPortal } from 'react-dom';
 import { Button } from '../ui';
 
 export function AdminModal({ open, title, subtitle, onClose, children }) {
@@ -18,12 +19,12 @@ export function AdminModal({ open, title, subtitle, onClose, children }) {
 
   if (!open) return null;
 
-  return (
+  const dialog = (
     <div
       role="dialog"
       aria-modal="true"
       aria-label={title}
-      className="fixed inset-0 z-50 bg-black/45 backdrop-blur-xs flex items-center justify-center p-4"
+      className="fixed inset-0 z-50 bg-[#111827]/35 flex items-center justify-center p-4"
       onClick={onClose}
     >
       <div
@@ -53,7 +54,7 @@ export function AdminModal({ open, title, subtitle, onClose, children }) {
 
         <div className="px-6 py-3.5 bg-[#fffafa] border-t border-red-50 flex items-center justify-between gap-3">
           <span className="text-[11px] text-zinc-400">
-            Frontend demonstration record
+            Read-only account record
           </span>
           <Button variant="secondary" size="sm" onClick={onClose}>
             Close
@@ -62,4 +63,10 @@ export function AdminModal({ open, title, subtitle, onClose, children }) {
       </div>
     </div>
   );
+
+  if (typeof document !== 'undefined') {
+    return createPortal(dialog, document.body);
+  }
+
+  return dialog;
 }

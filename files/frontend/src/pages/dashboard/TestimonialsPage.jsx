@@ -2,15 +2,18 @@ import {
   CheckCircle2,
   Clock3,
   Eye,
+  Globe,
   MessageSquareQuote,
   Pencil,
   Plus,
   Search,
+  Sparkles,
   Star,
   Trash2,
+  User,
   X,
 } from 'lucide-react';
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   Link,
   useOutletContext,
@@ -18,7 +21,7 @@ import {
 } from 'react-router-dom';
 import { StarRow } from '../../components/marketing/TestimonialCardPreview';
 import { DashboardPageHeader } from '../../components/navigation/DashboardPageHeader';
-import { Badge, Button, Input } from '../../components/ui';
+import { Badge, Button } from '../../components/ui';
 import { testimonialService } from '../../services/testimonialService';
 import {
   fetchAllCustomerWorkspace,
@@ -42,6 +45,7 @@ export function TestimonialsPage() {
   const outletContext = useOutletContext() || {};
   const globalSearch = (outletContext.searchQuery || '').trim().toLowerCase();
   const [searchParams, setSearchParams] = useSearchParams();
+  const panelRef = useRef(null);
 
   const [projects, setProjects] = useState([]);
   const [items, setItems] = useState([]);
@@ -88,6 +92,24 @@ export function TestimonialsPage() {
   useEffect(() => {
     loadWorkspace();
   }, [loadWorkspace]);
+
+  useEffect(() => {
+    if (!formOpen && !detailItem) return undefined;
+    function handleEscape(event) {
+      if (event.key === 'Escape' && !submitting) {
+        setFormOpen(false);
+        setDetailItem(null);
+      }
+    }
+    window.addEventListener('keydown', handleEscape);
+    return () => window.removeEventListener('keydown', handleEscape);
+  }, [formOpen, detailItem, submitting]);
+
+  function scrollPanelIntoView() {
+    setTimeout(() => {
+      panelRef.current?.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+    }, 40);
+  }
 
   const projectMap = useMemo(
     () => Object.fromEntries(projects.map((p) => [p.id, p.name])),
@@ -141,16 +163,19 @@ export function TestimonialsPage() {
 
   function openAddModal() {
     setFormError('');
+    setDetailItem(null);
     setEditingItem(null);
     setFormState({
       ...EMPTY_FORM,
       projectId: projects[0]?.id || '',
     });
     setFormOpen(true);
+    scrollPanelIntoView();
   }
 
   function openEditModal(item) {
     setFormError('');
+    setDetailItem(null);
     setEditingItem(item);
     setFormState({
       customerName: item.customerName || '',
@@ -164,6 +189,13 @@ export function TestimonialsPage() {
       content: item.content || '',
     });
     setFormOpen(true);
+    scrollPanelIntoView();
+  }
+
+  function openDetailPanel(item) {
+    setFormOpen(false);
+    setDetailItem(item);
+    scrollPanelIntoView();
   }
 
   async function handleSaveTestimonial(event) {
@@ -291,11 +323,20 @@ export function TestimonialsPage() {
             <button
               type="button"
               disabled={projects.length === 0}
-              onClick={openAddModal}
+              onClick={() => (formOpen ? setFormOpen(false) : openAddModal())}
               className="inline-flex items-center gap-1.5 h-10 px-4 rounded-full bg-gradient-to-r from-[#dc2626] to-[#ef4444] text-white text-xs font-semibold shadow-xs hover:brightness-105 disabled:opacity-50 transition-all cursor-pointer"
             >
-              <Plus className="h-3.5 w-3.5" />
-              <span>Add Testimonial</span>
+              {formOpen ? (
+                <>
+                  <X className="h-3.5 w-3.5" />
+                  <span>Close Form</span>
+                </>
+              ) : (
+                <>
+                  <Plus className="h-3.5 w-3.5" />
+                  <span>Add Testimonial</span>
+                </>
+              )}
             </button>
           </>
         }
@@ -534,7 +575,7 @@ export function TestimonialsPage() {
                       <div className="inline-flex items-center gap-1">
                         <button
                           type="button"
-                          onClick={() => setDetailItem(item)}
+                          onClick={() => openDetailPanel(item)}
                           aria-label={`View ${item.customerName}`}
                           className="p-1.5 rounded-lg text-zinc-500 hover:bg-red-50 hover:text-[#dc2626] cursor-pointer"
                         >
@@ -578,98 +619,160 @@ export function TestimonialsPage() {
         )}
       </div>
 
-      {/* Add / Edit Testimonial Modal */}
+      {/* Normal Inline Add / Edit Testimonial Studio Panel (No Blur Modal) */}
       {formOpen && (
-        <div
-          role="dialog"
-          aria-modal="true"
+        <section
+          ref={panelRef}
           aria-label={editingItem ? 'Edit testimonial' : 'Add testimonial'}
-          className="fixed inset-0 z-50 bg-black/40 backdrop-blur-xs flex items-center justify-center p-4"
-          onClick={() => !submitting && setFormOpen(false)}
+          className="rounded-[28px] bg-white border border-red-100/90 shadow-[0_22px_55px_-22px_rgba(220,38,38,0.22)] overflow-hidden animate-fade-in-up"
         >
-          <div
-            className="w-full max-w-lg rounded-2xl bg-white border border-red-100 shadow-2xl p-6 space-y-4 animate-fade-in-up"
-            onClick={(e) => e.stopPropagation()}
-          >
-            <div className="flex items-center justify-between">
-              <h3 className="font-[family-name:var(--font-display)] text-lg font-semibold text-[#111827]">
-                {editingItem ? 'Edit Testimonial' : 'Add Customer Testimonial'}
-              </h3>
-              <button
-                type="button"
-                disabled={submitting}
-                onClick={() => setFormOpen(false)}
-                aria-label="Close modal"
-                className="p-1.5 rounded-lg text-zinc-400 hover:bg-red-50 hover:text-[#dc2626] cursor-pointer"
-              >
-                <X className="h-4 w-4" />
-              </button>
+          <div className="px-6 sm:px-7 py-5 bg-gradient-to-r from-[#fff5f5] via-white to-[#fffafa] border-b border-red-100/80 flex flex-wrap items-center justify-between gap-4">
+            <div className="flex items-center gap-3.5">
+              <div className="h-11 w-11 rounded-2xl bg-gradient-to-br from-[#ef4444] to-[#b91c1c] text-white flex items-center justify-center shadow-[0_10px_22px_-8px_rgba(220,38,38,0.6)] shrink-0">
+                <MessageSquareQuote className="h-5 w-5" />
+              </div>
+              <div>
+                <div className="inline-flex items-center gap-1.5 text-[10px] font-bold uppercase tracking-[0.14em] text-[#dc2626]">
+                  <Sparkles className="h-3 w-3" />
+                  <span>
+                    {editingItem ? 'Update Customer Story' : 'New Customer Review'}
+                  </span>
+                </div>
+                <h2 className="font-[family-name:var(--font-display)] text-lg sm:text-xl font-bold text-[#111827] leading-tight">
+                  {editingItem ? 'Edit Testimonial' : 'Add Customer Testimonial'}
+                </h2>
+              </div>
             </div>
 
-            {formError && (
-              <div className="rounded-xl bg-red-50 border border-red-200 px-3 py-2 text-xs text-[#b91c1c]">
-                {formError}
-              </div>
-            )}
+            <button
+              type="button"
+              disabled={submitting}
+              onClick={() => setFormOpen(false)}
+              aria-label="Close testimonial form"
+              className="h-9 w-9 rounded-full border border-red-100 bg-white text-zinc-500 hover:bg-red-50 hover:text-[#dc2626] flex items-center justify-center transition-colors cursor-pointer"
+            >
+              <X className="h-4 w-4" />
+            </button>
+          </div>
 
-            <form onSubmit={handleSaveTestimonial} className="space-y-3.5">
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                <Input
-                  label="Customer Name"
-                  required
-                  value={formState.customerName}
-                  onChange={(e) =>
-                    setFormState((s) => ({ ...s, customerName: e.target.value }))
-                  }
-                  placeholder="e.g. Priya Nair"
-                />
-                <Input
-                  label="Customer Email"
-                  type="email"
-                  value={formState.customerEmail}
-                  onChange={(e) =>
-                    setFormState((s) => ({
-                      ...s,
-                      customerEmail: e.target.value,
-                    }))
-                  }
-                  placeholder="priya@company.com"
-                />
+          <div className="grid grid-cols-1 lg:grid-cols-[1.35fr_0.95fr]">
+            <form
+              onSubmit={handleSaveTestimonial}
+              className="p-6 sm:p-7 space-y-4"
+            >
+              {formError && (
+                <div className="rounded-xl bg-red-50 border border-red-200 px-3.5 py-2.5 text-xs font-medium text-[#b91c1c]">
+                  {formError}
+                </div>
+              )}
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+                <div className="space-y-1.5">
+                  <label className="block text-xs font-semibold uppercase tracking-wider text-zinc-500">
+                    Customer Name
+                  </label>
+                  <div className="relative flex items-center">
+                    <User
+                      aria-hidden="true"
+                      className="pointer-events-none absolute left-3.5 h-4 w-4 text-zinc-400"
+                    />
+                    <input
+                      type="text"
+                      required
+                      value={formState.customerName}
+                      onChange={(e) =>
+                        setFormState((s) => ({
+                          ...s,
+                          customerName: e.target.value,
+                        }))
+                      }
+                      placeholder="e.g. Priya Nair"
+                      className="w-full h-11 pl-10 pr-3.5 rounded-xl bg-[#fffafa] border border-red-100 text-sm text-[#111827] placeholder:text-zinc-400 focus:outline-none focus:bg-white focus:border-[#dc2626] focus:ring-2 focus:ring-red-100 transition-all"
+                    />
+                  </div>
+                </div>
+
+                <div className="space-y-1.5">
+                  <label className="block text-xs font-semibold uppercase tracking-wider text-zinc-500">
+                    Customer Email
+                  </label>
+                  <input
+                    type="email"
+                    value={formState.customerEmail}
+                    onChange={(e) =>
+                      setFormState((s) => ({
+                        ...s,
+                        customerEmail: e.target.value,
+                      }))
+                    }
+                    placeholder="priya@company.com"
+                    className="w-full h-11 px-3.5 rounded-xl bg-[#fffafa] border border-red-100 text-sm text-[#111827] placeholder:text-zinc-400 focus:outline-none focus:bg-white focus:border-[#dc2626] focus:ring-2 focus:ring-red-100 transition-all"
+                  />
+                </div>
               </div>
 
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                <Input
-                  label="Role / Title"
-                  value={formState.customerRole}
-                  onChange={(e) =>
-                    setFormState((s) => ({
-                      ...s,
-                      customerRole: e.target.value,
-                    }))
-                  }
-                  placeholder="Head of Growth"
-                />
-                <Input
-                  label="Company"
-                  value={formState.company}
-                  onChange={(e) =>
-                    setFormState((s) => ({ ...s, company: e.target.value }))
-                  }
-                  placeholder="FinTrack"
-                />
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+                <div className="space-y-1.5">
+                  <label className="block text-xs font-semibold uppercase tracking-wider text-zinc-500">
+                    Role / Title
+                  </label>
+                  <input
+                    type="text"
+                    value={formState.customerRole}
+                    onChange={(e) =>
+                      setFormState((s) => ({
+                        ...s,
+                        customerRole: e.target.value,
+                      }))
+                    }
+                    placeholder="Head of Growth"
+                    className="w-full h-11 px-3.5 rounded-xl bg-[#fffafa] border border-red-100 text-sm text-[#111827] placeholder:text-zinc-400 focus:outline-none focus:bg-white focus:border-[#dc2626] focus:ring-2 focus:ring-red-100 transition-all"
+                  />
+                </div>
+
+                <div className="space-y-1.5">
+                  <label className="block text-xs font-semibold uppercase tracking-wider text-zinc-500">
+                    Company
+                  </label>
+                  <input
+                    type="text"
+                    value={formState.company}
+                    onChange={(e) =>
+                      setFormState((s) => ({ ...s, company: e.target.value }))
+                    }
+                    placeholder="FinTrack"
+                    className="w-full h-11 px-3.5 rounded-xl bg-[#fffafa] border border-red-100 text-sm text-[#111827] placeholder:text-zinc-400 focus:outline-none focus:bg-white focus:border-[#dc2626] focus:ring-2 focus:ring-red-100 transition-all"
+                  />
+                </div>
               </div>
 
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                <Input
-                  label="Avatar URL (optional)"
-                  value={formState.avatarUrl}
-                  onChange={(e) =>
-                    setFormState((s) => ({ ...s, avatarUrl: e.target.value }))
-                  }
-                  placeholder="https://example.com/avatar.jpg"
-                />
-                <div>
-                  <label className="block text-sm font-medium text-ink-700 mb-1.5">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+                <div className="space-y-1.5">
+                  <label className="block text-xs font-semibold uppercase tracking-wider text-zinc-500">
+                    Avatar URL (optional)
+                  </label>
+                  <div className="relative flex items-center">
+                    <Globe
+                      aria-hidden="true"
+                      className="pointer-events-none absolute left-3.5 h-4 w-4 text-[#dc2626]"
+                    />
+                    <input
+                      type="text"
+                      value={formState.avatarUrl}
+                      onChange={(e) =>
+                        setFormState((s) => ({
+                          ...s,
+                          avatarUrl: e.target.value,
+                        }))
+                      }
+                      placeholder="https://example.com/avatar.jpg"
+                      className="w-full h-11 pl-10 pr-3.5 rounded-xl bg-[#fffafa] border border-red-100 text-sm text-[#111827] placeholder:text-zinc-400 focus:outline-none focus:bg-white focus:border-[#dc2626] focus:ring-2 focus:ring-red-100 transition-all"
+                    />
+                  </div>
+                </div>
+
+                <div className="space-y-1.5">
+                  <label className="block text-xs font-semibold uppercase tracking-wider text-zinc-500">
                     Project
                   </label>
                   <select
@@ -678,7 +781,7 @@ export function TestimonialsPage() {
                     onChange={(e) =>
                       setFormState((s) => ({ ...s, projectId: e.target.value }))
                     }
-                    className="w-full h-10 px-3 rounded-lg border border-surface-200 bg-white text-sm disabled:bg-zinc-50 disabled:text-zinc-500"
+                    className="w-full h-11 px-3.5 rounded-xl border border-red-100 bg-[#fffafa] text-sm text-[#111827] focus:outline-none focus:bg-white focus:border-[#dc2626] disabled:bg-zinc-50 disabled:text-zinc-500"
                   >
                     {projects.map((p) => (
                       <option key={p.id} value={p.id}>
@@ -689,9 +792,9 @@ export function TestimonialsPage() {
                 </div>
               </div>
 
-              <div className="grid grid-cols-2 gap-3">
-                <div>
-                  <label className="block text-sm font-medium text-ink-700 mb-1.5">
+              <div className="grid grid-cols-2 gap-3.5">
+                <div className="space-y-1.5">
+                  <label className="block text-xs font-semibold uppercase tracking-wider text-zinc-500">
                     Rating
                   </label>
                   <select
@@ -702,7 +805,7 @@ export function TestimonialsPage() {
                         rating: Number(e.target.value),
                       }))
                     }
-                    className="w-full h-10 px-3 rounded-lg border border-surface-200 bg-white text-sm"
+                    className="w-full h-11 px-3.5 rounded-xl border border-red-100 bg-[#fffafa] text-sm text-[#111827] focus:outline-none focus:bg-white focus:border-[#dc2626]"
                   >
                     {[5, 4, 3, 2, 1].map((n) => (
                       <option key={n} value={n}>
@@ -712,8 +815,8 @@ export function TestimonialsPage() {
                   </select>
                 </div>
 
-                <div>
-                  <label className="block text-sm font-medium text-ink-700 mb-1.5">
+                <div className="space-y-1.5">
+                  <label className="block text-xs font-semibold uppercase tracking-wider text-zinc-500">
                     Status
                   </label>
                   <select
@@ -721,7 +824,7 @@ export function TestimonialsPage() {
                     onChange={(e) =>
                       setFormState((s) => ({ ...s, status: e.target.value }))
                     }
-                    className="w-full h-10 px-3 rounded-lg border border-surface-200 bg-white text-sm"
+                    className="w-full h-11 px-3.5 rounded-xl border border-red-100 bg-[#fffafa] text-sm text-[#111827] focus:outline-none focus:bg-white focus:border-[#dc2626]"
                   >
                     <option value="published">Published</option>
                     <option value="pending">Pending</option>
@@ -730,8 +833,8 @@ export function TestimonialsPage() {
                 </div>
               </div>
 
-              <div>
-                <label className="block text-sm font-medium text-ink-700 mb-1.5">
+              <div className="space-y-1.5">
+                <label className="block text-xs font-semibold uppercase tracking-wider text-zinc-500">
                   Testimonial Content
                 </label>
                 <textarea
@@ -742,66 +845,127 @@ export function TestimonialsPage() {
                     setFormState((s) => ({ ...s, content: e.target.value }))
                   }
                   placeholder="Enter verified customer quote..."
-                  className="w-full p-3 rounded-lg border border-surface-200 bg-white text-sm focus:outline-none focus:border-brand-600"
+                  className="w-full p-3.5 rounded-xl bg-[#fffafa] border border-red-100 text-sm text-[#111827] placeholder:text-zinc-400 focus:outline-none focus:bg-white focus:border-[#dc2626] focus:ring-2 focus:ring-red-100 transition-all resize-none"
                 />
               </div>
 
-              <div className="flex justify-end gap-2 pt-2">
+              <div className="pt-2 border-t border-red-50 flex flex-wrap items-center justify-end gap-2.5">
                 <Button
-                  variant="ghost"
+                  type="button"
+                  variant="secondary"
                   size="sm"
                   disabled={submitting}
                   onClick={() => setFormOpen(false)}
+                  className="rounded-xl border-red-100"
                 >
                   Cancel
                 </Button>
-                <Button type="submit" size="sm" isLoading={submitting}>
+                <Button
+                  type="submit"
+                  size="sm"
+                  isLoading={submitting}
+                  className="rounded-xl bg-gradient-to-b from-[#ef4444] via-[#dc2626] to-[#991b1b] shadow-[0_10px_22px_-8px_rgba(185,28,28,0.55)] px-5"
+                >
                   {editingItem ? 'Save Changes' : 'Add Testimonial'}
                 </Button>
               </div>
             </form>
-          </div>
-        </div>
-      )}
 
-      {/* Details Modal */}
-      {detailItem && (
-        <div
-          role="dialog"
-          aria-modal="true"
-          aria-label={detailItem.customerName}
-          className="fixed inset-0 z-50 bg-black/45 backdrop-blur-xs flex items-center justify-center p-4"
-          onClick={() => setDetailItem(null)}
-        >
-          <div
-            className="w-full max-w-md rounded-2xl bg-white border border-red-100 shadow-2xl p-6 space-y-4 animate-fade-in-up"
-            onClick={(e) => e.stopPropagation()}
-          >
-            <div className="flex items-start justify-between gap-3">
-              <div className="flex items-center gap-3">
-                <span className="h-10 w-10 rounded-full bg-[#dc2626] text-white text-xs font-bold flex items-center justify-center">
-                  {makeInitials(detailItem.customerName)}
-                </span>
-                <div>
-                  <h3 className="font-[family-name:var(--font-display)] text-base font-bold text-[#111827]">
-                    {detailItem.customerName}
-                  </h3>
-                  <p className="text-xs text-zinc-400">
-                    {detailItem.customerEmail || 'No email provided'}
+            {/* Right Live Testimonial Card Preview */}
+            <div className="bg-[#fff7f7] border-t lg:border-t-0 lg:border-l border-red-100/80 p-6 sm:p-7 flex flex-col justify-between gap-4">
+              <div className="space-y-3">
+                <p className="text-[10.5px] font-bold uppercase tracking-[0.14em] text-[#991b1b]">
+                  Live Testimonial Card Preview
+                </p>
+
+                <div className="rounded-2xl bg-white border border-red-100/90 p-5 shadow-[0_12px_30px_-18px_rgba(220,38,38,0.2)] space-y-4">
+                  <div className="flex items-center justify-between gap-2">
+                    <StarRow rating={Number(formState.rating || 5)} />
+                    <Badge
+                      variant={
+                        formState.status === 'published' ? 'brand' : 'neutral'
+                      }
+                    >
+                      {formState.status}
+                    </Badge>
+                  </div>
+
+                  <p className="text-sm text-[#111827] leading-relaxed">
+                    &ldquo;
+                    {formState.content.trim() ||
+                      'Testimonalfy turned raw customer feedback into a conversion-focused wall of love on our homepage.'}
+                    &rdquo;
                   </p>
+
+                  <div className="pt-3 border-t border-red-50 flex items-center justify-between gap-3">
+                    <div className="flex items-center gap-2.5 min-w-0">
+                      <span className="h-9 w-9 rounded-full bg-gradient-to-br from-[#ef4444] to-[#b91c1c] text-white text-xs font-bold flex items-center justify-center shrink-0">
+                        {makeInitials(formState.customerName || 'Priya Nair')}
+                      </span>
+                      <div className="min-w-0">
+                        <p className="text-xs font-bold text-[#111827] truncate">
+                          {formState.customerName.trim() || 'Priya Nair'}
+                        </p>
+                        <p className="text-[11px] text-zinc-500 truncate">
+                          {[
+                            formState.customerRole.trim() || 'Head of Growth',
+                            formState.company.trim() || 'FinTrack',
+                          ]
+                            .filter(Boolean)
+                            .join(', ')}
+                        </p>
+                      </div>
+                    </div>
+                    <Badge variant="neutral">
+                      {projectMap[formState.projectId] || 'Project'}
+                    </Badge>
+                  </div>
                 </div>
               </div>
-              <button
-                type="button"
-                onClick={() => setDetailItem(null)}
-                aria-label="Close details"
-                className="p-1.5 rounded-lg text-zinc-400 hover:bg-red-50 hover:text-[#dc2626] cursor-pointer"
-              >
-                <X className="h-4 w-4" />
-              </button>
-            </div>
 
-            <div className="rounded-xl bg-[#fffafa] border border-red-100 p-4 space-y-2.5">
+              <div className="rounded-xl bg-white/85 border border-red-100/80 px-4 py-3 text-[11px] text-zinc-500">
+                Only testimonials set to{' '}
+                <strong className="text-[#991b1b]">Published</strong> appear in
+                public embedded widgets.
+              </div>
+            </div>
+          </div>
+        </section>
+      )}
+
+      {/* Normal Inline Details Panel (No Blur Modal) */}
+      {detailItem && (
+        <section
+          ref={panelRef}
+          aria-label={detailItem.customerName}
+          className="rounded-[28px] bg-white border border-red-100/90 shadow-[0_22px_55px_-22px_rgba(220,38,38,0.2)] overflow-hidden animate-fade-in-up"
+        >
+          <div className="px-6 sm:px-7 py-5 bg-gradient-to-r from-[#fff5f5] via-white to-[#fffafa] border-b border-red-100/80 flex flex-wrap items-center justify-between gap-4">
+            <div className="flex items-center gap-3">
+              <span className="h-11 w-11 rounded-2xl bg-gradient-to-br from-[#ef4444] to-[#b91c1c] text-white text-xs font-bold flex items-center justify-center shadow-sm">
+                {makeInitials(detailItem.customerName)}
+              </span>
+              <div>
+                <h2 className="font-[family-name:var(--font-display)] text-lg font-bold text-[#111827]">
+                  {detailItem.customerName}
+                </h2>
+                <p className="text-xs text-zinc-500">
+                  {detailItem.customerEmail || 'No email provided'}
+                </p>
+              </div>
+            </div>
+            <button
+              type="button"
+              onClick={() => setDetailItem(null)}
+              aria-label="Close details"
+              className="h-9 w-9 rounded-full border border-red-100 bg-white text-zinc-500 hover:bg-red-50 hover:text-[#dc2626] flex items-center justify-center cursor-pointer"
+            >
+              <X className="h-4 w-4" />
+            </button>
+          </div>
+
+          <div className="p-6 sm:p-7 space-y-4">
+            <div className="rounded-2xl bg-[#fffafa] border border-red-100 p-5 space-y-3">
               <div className="flex items-center justify-between">
                 <StarRow rating={detailItem.rating} />
                 <Badge
@@ -812,7 +976,7 @@ export function TestimonialsPage() {
                   {detailItem.status}
                 </Badge>
               </div>
-              <p className="text-sm text-[#111827] leading-relaxed">
+              <p className="text-sm sm:text-base text-[#111827] leading-relaxed">
                 &ldquo;{detailItem.content}&rdquo;
               </p>
               <p className="text-xs text-zinc-500">
@@ -824,16 +988,28 @@ export function TestimonialsPage() {
               </p>
             </div>
 
-            <div className="flex justify-between items-center pt-1">
-              <Button
-                variant="secondary"
-                size="sm"
-                onClick={() => toggleStatus(detailItem)}
-              >
-                {detailItem.status === 'published'
-                  ? 'Move to Pending'
-                  : 'Publish Now'}
-              </Button>
+            <div className="flex flex-wrap justify-between items-center gap-2 pt-1">
+              <div className="flex items-center gap-2">
+                <Button
+                  variant="secondary"
+                  size="sm"
+                  onClick={() => toggleStatus(detailItem)}
+                  className="rounded-xl border-red-100"
+                >
+                  {detailItem.status === 'published'
+                    ? 'Move to Pending'
+                    : 'Publish Now'}
+                </Button>
+                <Button
+                  variant="secondary"
+                  size="sm"
+                  onClick={() => openEditModal(detailItem)}
+                  className="rounded-xl border-red-100"
+                >
+                  <Pencil className="h-3.5 w-3.5" />
+                  Edit
+                </Button>
+              </div>
               <Button
                 variant="ghost"
                 size="sm"
@@ -843,7 +1019,7 @@ export function TestimonialsPage() {
               </Button>
             </div>
           </div>
-        </div>
+        </section>
       )}
     </div>
   );

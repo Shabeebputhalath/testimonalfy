@@ -498,7 +498,7 @@ export function AuthLayout() {
           role="dialog"
           aria-modal="true"
           aria-labelledby="reg-success-title"
-          className="fixed inset-0 z-50 bg-black/45 backdrop-blur-xs flex items-center justify-center p-4"
+          className="fixed inset-0 z-50 bg-[#111827]/40 flex items-center justify-center p-4"
         >
           <div
             className="w-full max-w-md rounded-[28px] border border-white/90 p-7 sm:p-8 shadow-[0_28px_70px_-18px_rgba(185,28,28,0.28),0_6px_20px_rgba(17,24,39,0.08)] text-center space-y-5 animate-fade-in-up"

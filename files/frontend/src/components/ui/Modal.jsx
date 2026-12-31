@@ -1,5 +1,6 @@
 import { X } from 'lucide-react';
 import { useEffect, useId } from 'react';
+import { createPortal } from 'react-dom';
 
 export function Modal({
   open,
@@ -27,12 +28,12 @@ export function Modal({
 
   if (!open) return null;
 
-  return (
+  const dialog = (
     <div
       role="dialog"
       aria-modal="true"
       aria-labelledby={titleId}
-      className="fixed inset-0 z-50 bg-black/45 backdrop-blur-xs flex items-center justify-center p-4"
+      className="fixed inset-0 z-50 bg-[#111827]/35 flex items-center justify-center p-4"
       onClick={onClose}
     >
       <div
@@ -71,4 +72,10 @@ export function Modal({
       </div>
     </div>
   );
+
+  if (typeof document !== 'undefined') {
+    return createPortal(dialog, document.body);
+  }
+
+  return dialog;
 }

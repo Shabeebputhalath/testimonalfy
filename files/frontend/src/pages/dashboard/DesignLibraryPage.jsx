@@ -8,7 +8,7 @@ import {
   Sparkles,
   X,
 } from 'lucide-react';
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useNavigate, useOutletContext } from 'react-router-dom';
 import { DashboardPageHeader } from '../../components/navigation/DashboardPageHeader';
 import { Badge, Button } from '../../components/ui';
@@ -58,6 +58,28 @@ export function DesignLibraryPage() {
   const [sortBy, setSortBy] = useState('featured');
   const [viewMode, setViewMode] = useState('grid');
   const [detailDesign, setDetailDesign] = useState(null);
+  const detailPanelRef = useRef(null);
+
+  useEffect(() => {
+    if (!detailDesign) return undefined;
+    function handleEscape(event) {
+      if (event.key === 'Escape') {
+        setDetailDesign(null);
+      }
+    }
+    window.addEventListener('keydown', handleEscape);
+    return () => window.removeEventListener('keydown', handleEscape);
+  }, [detailDesign]);
+
+  function openDesignDetails(design) {
+    setDetailDesign(design);
+    setTimeout(() => {
+      detailPanelRef.current?.scrollIntoView({
+        behavior: 'smooth',
+        block: 'nearest',
+      });
+    }, 40);
+  }
 
   useEffect(() => {
     let active = true;
@@ -393,7 +415,7 @@ export function DesignLibraryPage() {
               <Button
                 size="sm"
                 variant="ghost"
-                onClick={() => setDetailDesign(design)}
+                onClick={() => openDesignDetails(design)}
                 className="rounded-xl text-zinc-600 hover:text-[#dc2626]"
               >
                 <Eye className="h-3.5 w-3.5" />
@@ -419,82 +441,86 @@ export function DesignLibraryPage() {
         </div>
       )}
 
-      {/* Design Details Modal */}
+      {/* Normal Inline Design Details Inspector Panel (No Blur Modal) */}
       {detailDesign && (
-        <div
-          role="dialog"
-          aria-modal="true"
+        <section
+          ref={detailPanelRef}
           aria-label={detailDesign.name}
-          className="fixed inset-0 z-50 bg-black/45 backdrop-blur-xs flex items-center justify-center p-4"
-          onClick={() => setDetailDesign(null)}
+          className="rounded-[28px] bg-white border border-red-100/90 shadow-[0_22px_55px_-22px_rgba(220,38,38,0.22)] overflow-hidden animate-fade-in-up"
         >
-          <div
-            className="w-full max-w-2xl rounded-2xl bg-white border border-red-100 shadow-2xl overflow-hidden animate-fade-in-up"
-            onClick={(e) => e.stopPropagation()}
-          >
-            <div className="px-6 py-4 border-b border-red-50 flex items-center justify-between gap-4">
-              <div className="flex items-center gap-2.5">
-                <h3 className="font-[family-name:var(--font-display)] text-lg font-bold text-[#111827]">
+          <div className="px-6 sm:px-7 py-5 bg-gradient-to-r from-[#fff5f5] via-white to-[#fffafa] border-b border-red-100/80 flex flex-wrap items-center justify-between gap-4">
+            <div className="flex items-center gap-3">
+              <div className="h-10 w-10 rounded-xl bg-gradient-to-br from-[#ef4444] to-[#b91c1c] text-white flex items-center justify-center shadow-xs shrink-0">
+                <Sparkles className="h-4.5 w-4.5" />
+              </div>
+              <div className="flex flex-wrap items-center gap-2.5">
+                <h2 className="font-[family-name:var(--font-display)] text-lg sm:text-xl font-bold text-[#111827]">
                   {detailDesign.name}
-                </h3>
+                </h2>
                 <Badge
                   variant={detailDesign.tier === 'Pro' ? 'brand' : 'neutral'}
                 >
                   {detailDesign.tier}
                 </Badge>
+                <Badge variant="neutral">{detailDesign.category}</Badge>
               </div>
-              <button
-                type="button"
+            </div>
+            <button
+              type="button"
+              onClick={() => setDetailDesign(null)}
+              aria-label="Close design details"
+              className="h-9 w-9 rounded-full border border-red-100 bg-white text-zinc-500 hover:bg-red-50 hover:text-[#dc2626] flex items-center justify-center cursor-pointer"
+            >
+              <X className="h-4 w-4" />
+            </button>
+          </div>
+
+          <div className="p-6 sm:p-7 space-y-5">
+            <p className="text-sm text-zinc-600">{detailDesign.description}</p>
+            <div className="rounded-2xl bg-[#fff7f7] border border-red-100 p-5 sm:p-6">
+              <WidgetDesignPreview
+                designId={detailDesign.id}
+                testimonials={projectTestimonialsForPreview}
+                config={{
+                  theme:
+                    detailDesign.id === 'dark-contrast-cards'
+                      ? 'dark'
+                      : 'light',
+                  accentColor: detailDesign.accentHex,
+                  visibleCount: 3,
+                }}
+              />
+            </div>
+            <p className="text-xs text-zinc-500">
+              <strong>Layout Specs:</strong> {detailDesign.specs}
+            </p>
+          </div>
+
+          <div className="px-6 sm:px-7 py-4 bg-[#fffafa] border-t border-red-50 flex flex-wrap items-center justify-between gap-3">
+            <span className="text-xs text-zinc-500">
+              Target Project:{' '}
+              <strong>{activeProject?.name || 'None selected'}</strong>
+            </span>
+            <div className="flex items-center gap-2">
+              <Button
+                size="sm"
+                variant="secondary"
+                className="rounded-xl border-red-100"
                 onClick={() => setDetailDesign(null)}
-                aria-label="Close modal"
-                className="p-1.5 rounded-lg text-zinc-400 hover:bg-red-50 hover:text-[#dc2626] cursor-pointer"
               >
-                <X className="h-4 w-4" />
-              </button>
-            </div>
-
-            <div className="p-6 space-y-4">
-              <p className="text-sm text-zinc-600">{detailDesign.description}</p>
-              <div className="rounded-xl bg-[#fff7f7] border border-red-100 p-5">
-                <WidgetDesignPreview
-                  designId={detailDesign.id}
-                  testimonials={projectTestimonialsForPreview}
-                  config={{
-                    theme:
-                      detailDesign.id === 'dark-contrast-cards'
-                        ? 'dark'
-                        : 'light',
-                    accentColor: detailDesign.accentHex,
-                    visibleCount: 3,
-                  }}
-                />
-              </div>
-              <p className="text-xs text-zinc-500">
-                <strong>Layout Specs:</strong> {detailDesign.specs}
-              </p>
-            </div>
-
-            <div className="px-6 py-3.5 bg-[#fffafa] border-t border-red-50 flex flex-wrap items-center justify-between gap-3">
-              <span className="text-xs text-zinc-500">
-                Target Project:{' '}
-                <strong>{activeProject?.name || 'None selected'}</strong>
-              </span>
-              <div className="flex items-center gap-2">
-                <Button
-                  size="sm"
-                  variant="ghost"
-                  onClick={() => setDetailDesign(null)}
-                >
-                  Close
-                </Button>
-                <Button size="sm" onClick={() => handleUseDesign(detailDesign)}>
-                  Customize in Studio
-                  <ArrowUpRight className="h-3.5 w-3.5" />
-                </Button>
-              </div>
+                Close
+              </Button>
+              <Button
+                size="sm"
+                className="rounded-xl bg-gradient-to-b from-[#ef4444] via-[#dc2626] to-[#991b1b]"
+                onClick={() => handleUseDesign(detailDesign)}
+              >
+                Customize in Studio
+                <ArrowUpRight className="h-3.5 w-3.5" />
+              </Button>
             </div>
           </div>
-        </div>
+        </section>
       )}
     </div>
   );
